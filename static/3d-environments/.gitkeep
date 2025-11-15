@@ -1,0 +1,4 @@
+# This directory stores generated 3D environment files at runtime
+# These files are automatically created when users generate 3D environments
+# and are excluded from version control
+

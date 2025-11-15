@@ -3,97 +3,129 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EcoDesign AI - Sustainable Interior Design</title>
+    <title>betterSpace - Sustainable Interior Design</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>🌱 EcoDesign AI</h1>
-            <p class="subtitle">Sustainable Interior Design Powered by Claude AI</p>
-            <p class="description">Upload your floor plan and room photos to get personalized, eco-friendly interior design recommendations</p>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="brand-header">
+                <h1 class="brand-name">betterSpace.</h1>
+                <p class="brand-tagline">Design tomorrow, starting with the room you're in.</p>
+            </div>
+            <h2 class="main-heading">start exploring.</h2>
+            <div class="search-bar-container">
+                <input type="text" placeholder="browse furniture options" class="search-input">
+                <button class="filter-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 3H2L10 12.46V19L14 21V12.46L22 3Z"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="category-filters">
+                <button class="category-btn active">All</button>
+                <button class="category-btn">Lounge</button>
+                <button class="category-btn">Minimalist</button>
+                <button class="category-btn">Modern</button>
+            </div>
         </header>
 
-        <main>
+        <div class="content-area">
             <form id="designForm" enctype="multipart/form-data">
-                <div class="form-section">
-                    <h2>📐 Upload Your Space</h2>
-                    
-                    <div class="upload-group">
-                        <label for="floor_plan">
-                            <span class="label-text">Floor Plan *</span>
-                            <span class="label-hint">Upload a single floor plan image</span>
-                        </label>
-                        <input type="file" id="floor_plan" name="floor_plan" accept="image/*" required>
-                        <div class="file-preview" id="floorPlanPreview"></div>
-                    </div>
-
-                    <div class="upload-group">
-                        <label for="room_photos">
-                            <span class="label-text">Room Photos *</span>
-                            <span class="label-hint">Upload 1-5 photos of your rooms</span>
-                        </label>
-                        <input type="file" id="room_photos" name="room_photos" accept="image/*" multiple required>
-                        <div class="file-preview" id="roomPhotosPreview"></div>
-                    </div>
+                <div class="upload-cards">
+                    <label for="floor_plan" class="upload-card">
+                        <input type="file" id="floor_plan" name="floor_plan" accept="image/*" required class="hidden-input">
+                        <div class="upload-card-content">
+                            <p class="upload-card-title">Floor Plan</p>
+                            <p class="upload-card-status" id="floorPlanStatus">Not Uploaded</p>
+                            <div class="upload-card-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M2 12h20M12 2v20M15 12h-6M12 15v-6"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </label>
+                    <label for="room_photos" class="upload-card">
+                        <input type="file" id="room_photos" name="room_photos" accept="image/*" multiple required class="hidden-input">
+                        <div class="upload-card-content">
+                            <p class="upload-card-title">Room Photos</p>
+                            <p class="upload-card-status" id="roomPhotoStatus">Not Uploaded</p>
+                            <div class="upload-card-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                            </div>
+                        </div>
+                    </label>
                 </div>
 
-                <div class="form-section">
-                    <h2>🎨 Design Preferences</h2>
-                    
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="budget">Budget Range</label>
+                <!-- Design Preferences -->
+                <div class="preferences-section hidden" id="preferencesSection">
+                    <div class="pref-row">
+                        <div class="pref-group">
+                            <label for="budget">Budget</label>
                             <select id="budget" name="budget">
-                                <option value="low">Low (Budget-Friendly)</option>
+                                <option value="low">Low</option>
                                 <option value="medium" selected>Medium</option>
-                                <option value="high">High (Premium)</option>
+                                <option value="high">High</option>
                             </select>
                         </div>
-
-                        <div class="form-group">
-                            <label for="style">Preferred Style</label>
+                        <div class="pref-group">
+                            <label for="style">Style</label>
                             <select id="style" name="style">
                                 <option value="modern" selected>Modern</option>
                                 <option value="minimalist">Minimalist</option>
                                 <option value="rustic">Rustic</option>
                                 <option value="industrial">Industrial</option>
                                 <option value="scandinavian">Scandinavian</option>
-                                <option value="boho">Bohemian</option>
-                                <option value="traditional">Traditional</option>
                             </select>
                         </div>
                     </div>
-
-                    <div class="form-group">
-                        <label for="priorities">Priorities (comma-separated)</label>
-                        <input type="text" id="priorities" name="priorities" 
-                               value="sustainability,functionality,aesthetics" 
-                               placeholder="e.g., sustainability,functionality,aesthetics">
+                    <div class="pref-group">
+                        <label for="priorities">Priorities</label>
+                        <input type="text" id="priorities" name="priorities" value="sustainability,functionality,aesthetics" placeholder="e.g., sustainability,functionality">
                     </div>
                 </div>
 
                 <button type="submit" class="submit-btn" id="submitBtn">
-                    <span class="btn-text">🚀 Get Sustainable Design Recommendations</span>
+                    <span class="btn-text">Get Sustainable Design Recommendations</span>
                     <span class="btn-loading" style="display: none;">Analyzing...</span>
                 </button>
             </form>
 
-            <div id="results" class="results hidden">
-                <h2>✨ Your Sustainable Design Recommendations</h2>
-                <div id="recommendations" class="recommendations-content"></div>
-                <button onclick="resetForm()" class="reset-btn">Start Over</button>
+            <!-- Product Recommendations Grid -->
+            <div id="productGrid" class="product-grid hidden">
+                <!-- Products will be populated here -->
             </div>
 
-            <div id="error" class="error hidden"></div>
-        </main>
+            <!-- Results Section -->
+            <div id="results" class="results hidden">
+                <h2>Design Recommendations</h2>
+                <div id="recommendations" class="recommendations-content"></div>
+            </div>
 
-        <footer>
-            <p>Built with ❤️ for a more sustainable future | Powered by Claude AI</p>
-        </footer>
+            <!-- 3D Environment Section -->
+            <div id="3dEnvironmentSection" class="environment-section hidden">
+                <div class="3d-header">
+                    <h2>3D Design Preview</h2>
+                    <button class="btn-secondary" id="generate3DBtn">
+                        <span class="btn-text">Generate 3D Environment</span>
+                        <span class="btn-loading" style="display: none;">Creating...</span>
+                    </button>
+                </div>
+                <div id="3dViewerContainer" class="viewer-container hidden">
+                    <button id="fullscreenToggle" class="fullscreen-toggle" title="Toggle Fullscreen">⛶ Fullscreen</button>
+                    <iframe id="3dIframe" frameborder="0"></iframe>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div id="error" class="error hidden"></div>
+        </div>
     </div>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
-

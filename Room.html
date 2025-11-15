@@ -32,14 +32,16 @@
             top: 0;
             left: 0;
             right: 0;
-            background: rgba(15, 23, 42, 0.95);
-            padding: 20px;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(15, 23, 42, 0.95) 100%);
+            padding: 20px 30px;
             display: flex;
             gap: 15px;
             align-items: center;
-            border-bottom: 3px solid #10b981;
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(90deg, #10b981, #3b82f6, #8b5cf6) 1;
             z-index: 100;
-            backdrop-filter: blur(10px);
+            backdrop-filter: blur(15px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
 
         .header h1 {
@@ -53,14 +55,31 @@
         }
 
         button {
-            padding: 12px 24px;
+            padding: 14px 28px;
             border: none;
-            border-radius: 8px;
+            border-radius: 12px;
             cursor: pointer;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 14px;
-            transition: all 0.2s;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        button:hover::before {
+            left: 100%;
         }
 
         .btn-green {
@@ -104,15 +123,34 @@
             position: absolute;
             left: 20px;
             top: 100px;
-            width: 300px;
-            background: rgba(15, 23, 42, 0.95);
-            padding: 20px;
-            border-radius: 16px;
-            border: 2px solid rgba(16, 185, 129, 0.3);
+            width: 320px;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.95) 100%);
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid rgba(16, 185, 129, 0.4);
             max-height: calc(100vh - 140px);
             overflow-y: auto;
             z-index: 100;
-            backdrop-filter: blur(10px);
+            backdrop-filter: blur(15px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+        
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 4px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #10b981, #3b82f6);
+            border-radius: 4px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #059669, #2563eb);
         }
 
         .sidebar h2 {
@@ -145,23 +183,27 @@
         }
 
         .furniture-item {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 12px;
-            margin-bottom: 8px;
-            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            border-radius: 12px;
             cursor: pointer;
             border: 2px solid transparent;
-            transition: all 0.2s;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
         }
 
         .furniture-item:hover {
-            background: rgba(16, 185, 129, 0.1);
-            border-color: rgba(16, 185, 129, 0.5);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.08) 100%);
+            border-color: rgba(16, 185, 129, 0.6);
+            transform: translateX(4px);
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
         }
 
         .furniture-item.selected {
-            background: rgba(59, 130, 246, 0.2);
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(59, 130, 246, 0.15) 100%);
             border-color: #3b82f6;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
         }
 
         .controls {
@@ -194,12 +236,14 @@
             left: 50%;
             transform: translateX(-50%);
             background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            padding: 15px 30px;
-            border-radius: 12px;
-            font-weight: 600;
+            padding: 16px 35px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 15px;
             display: none;
             z-index: 100;
-            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+            box-shadow: 0 6px 24px rgba(16, 185, 129, 0.5), 0 0 20px rgba(16, 185, 129, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.2);
         }
 
         .status.show {
@@ -237,13 +281,25 @@
         }
 
         .modal-content {
-            background: #0f172a;
-            padding: 35px;
-            border-radius: 20px;
-            max-width: 600px;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.95) 100%);
+            padding: 40px;
+            border-radius: 24px;
+            max-width: 650px;
             width: 90%;
-            border: 2px solid rgba(16, 185, 129, 0.3);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 40px rgba(16, 185, 129, 0.2);
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
         }
 
         .modal-header {
@@ -262,20 +318,38 @@
         }
 
         .upload-area {
-            border: 3px dashed rgba(148, 163, 184, 0.3);
-            border-radius: 16px;
+            border: 3px dashed rgba(148, 163, 184, 0.4);
+            border-radius: 20px;
             padding: 50px;
             text-align: center;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             margin: 20px 0;
-            background: rgba(255, 255, 255, 0.02);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .upload-area:hover::before {
+            left: 100%;
         }
 
         .upload-area:hover {
             border-color: #10b981;
-            background: rgba(16, 185, 129, 0.05);
-            transform: translateY(-2px);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.03) 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.2);
         }
 
         .upload-icon {
@@ -428,11 +502,11 @@
             <strong>Controls</strong><br>
             • Upload floor plan image<br>
             • Walls are auto-detected<br>
-            • <strong>Outside:</strong> Right-click + drag to orbit<br>
-            • <strong>Outside:</strong> Scroll to zoom<br>
-            • <strong>Outside:</strong> Left-click + drag furniture to move<br>
+            • <strong>Outside:</strong> Left-click + drag to orbit camera<br>
+            • <strong>Outside:</strong> Mouse wheel to zoom in/out<br>
+            • <strong>Outside:</strong> Left-click furniture and drag to move<br>
             • <strong>Inside:</strong> WASD to walk<br>
-            • <strong>Inside:</strong> Right-click + drag to look
+            • <strong>Inside:</strong> Left-click + drag to look around
         </div>
     </div>
 
@@ -483,7 +557,7 @@
         <div class="modal-content">
             <div class="modal-header">Add Furniture from Room Photo</div>
             <p class="modal-description">
-                Upload a photo of a sofa or chair and Claude AI will analyze it and create a custom 3D model.
+                Upload a photo of a sofa or chair and Gemini AI will analyze it and create a custom 3D model.
             </p>
             <label class="upload-area" id="roomPhotoUploadArea">
                 <input type="file" accept="image/*" id="roomPhotoInput" style="display: none;" onchange="handleRoomPhotoUpload(event)">
@@ -495,7 +569,7 @@
                 <img id="roomPhotoPreview" class="preview-img">
                 <div id="roomProcessingIndicator" style="display: none;" class="processing">
                     <div class="spinner"></div>
-                    <div style="color: #3b82f6; font-weight: 600;">Analyzing room photo with Claude AI...</div>
+                    <div style="color: #3b82f6; font-weight: 600;">Analyzing room photo with Gemini AI...</div>
                     <div style="font-size: 12px; color: #64748b; margin-top: 5px;">Detecting furniture and creating detailed 3D models</div>
                 </div>
             </div>
@@ -511,7 +585,7 @@
             <div class="modal-header">Generate Object from Metadata</div>
             <p class="modal-description">
                 Paste or edit JSON metadata to generate a custom 3D furniture object. Use the templates below or create your own.
-                <br><small style="color: #10b981;">✨ <strong>Tip:</strong> Upload a photo via "🪑 Add Furniture" and Claude AI will automatically edit the metadata to match the image!</small>
+                <br><small style="color: #10b981;">✨ <strong>Tip:</strong> Upload a photo via "🪑 Add Furniture" and Gemini AI will automatically edit the metadata to match the image!</small>
             </p>
             <div style="margin: 15px 0; display: flex; gap: 10px; flex-wrap: wrap;">
                 <button onclick="loadMetadataTemplate('sofa')" style="background: #8b5cf6; color: white; padding: 8px 16px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer;">Load Sofa Template</button>
@@ -527,7 +601,7 @@
                 <input type="number" id="metadataX" value="0" step="0.1" 
                        style="width: 80px; padding: 6px; border-radius: 6px; border: 2px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.8); color: white;">
                 <label style="color: #94a3b8; font-size: 13px; margin-left: 10px;">Z:</label>
-                <input type="number" id="metadataZ" value="-1.5" step="0.1" 
+                <input type="number" id="metadataZ" value="-2.5" step="0.1" 
                        style="width: 80px; padding: 6px; border-radius: 6px; border: 2px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.8); color: white;">
             </div>
             <div class="modal-buttons">
@@ -540,12 +614,12 @@
     <!-- API Key Modal -->
     <div class="modal" id="apiKeyModal">
         <div class="modal-content">
-            <div class="modal-header">Claude API Key</div>
+            <div class="modal-header">Gemini API Key</div>
             <p class="modal-description">
-                Enter your Anthropic Claude API key to enable AI-powered furniture detection from room photos.
+                Enter your Google Gemini API key to enable AI-powered furniture detection from room photos.
             </p>
             <div style="margin: 20px 0;">
-                <input type="password" id="apiKeyInput" placeholder="sk-ant-..." 
+                <input type="password" id="apiKeyInput" placeholder="Enter your Gemini API key..." 
                        style="width: 100%; padding: 12px; border-radius: 8px; border: 2px solid rgba(148, 163, 184, 0.3); 
                               background: rgba(255, 255, 255, 0.05); color: white; font-size: 14px; font-family: monospace;">
                 <div style="font-size: 12px; color: #64748b; margin-top: 8px;">
@@ -561,6 +635,16 @@
 
     <script>
         // ============================================================================
+        // INITIALIZATION DATA (from URL params or script tag)
+        // ============================================================================
+        // Parse URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const INITIAL_FLOOR_PLAN_URL = urlParams.get('floorPlan') || 
+            (window.INITIAL_FLOOR_PLAN_URL || null);
+        const INITIAL_PRODUCTS_JSON = urlParams.get('products') || 
+            (window.INITIAL_PRODUCTS_JSON || null);
+
+        // ============================================================================
         // GLOBAL STATE
         // ============================================================================
         let scene, camera, renderer;
@@ -570,7 +654,7 @@
         let hasRoom = false;
         let isInsideView = false;
         let floorPlanData = null;
-        let claudeApiKey = localStorage.getItem('claudeApiKey') || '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';
+        let geminiApiKey = localStorage.getItem('geminiApiKey') || 'AIzaSyCX60yM5vYyChhd5TtNsrl-2kC_qyDNVnc';
 
         // Camera controls
         let cameraDistance = 25;
@@ -1022,12 +1106,70 @@
             // Note: No need for click listeners - the <label> elements automatically trigger their associated inputs
 
             // Save API key to localStorage if it's the default
-            if (claudeApiKey && !localStorage.getItem('claudeApiKey')) {
-                localStorage.setItem('claudeApiKey', claudeApiKey);
+            if (geminiApiKey && !localStorage.getItem('geminiApiKey')) {
+                localStorage.setItem('geminiApiKey', geminiApiKey);
             }
 
             animate();
             console.log('✅ 3D Room Designer with Floor Plan Parser initialized!');
+            
+            // Auto-load floor plan and products if provided
+            console.log('Checking for initial data...');
+            console.log('INITIAL_FLOOR_PLAN_URL:', INITIAL_FLOOR_PLAN_URL);
+            console.log('INITIAL_PRODUCTS_JSON:', INITIAL_PRODUCTS_JSON);
+            console.log('window.INITIAL_FLOOR_PLAN_URL:', window.INITIAL_FLOOR_PLAN_URL);
+            console.log('window.INITIAL_PRODUCTS_JSON:', window.INITIAL_PRODUCTS_JSON);
+            
+            // Use window variables if available (from injected script)
+            const floorPlanUrl = INITIAL_FLOOR_PLAN_URL || window.INITIAL_FLOOR_PLAN_URL;
+            const productsData = INITIAL_PRODUCTS_JSON || window.INITIAL_PRODUCTS_JSON;
+            
+            if (floorPlanUrl) {
+                console.log('Auto-loading floor plan from:', floorPlanUrl);
+                // Wait a bit for the page to fully load
+                setTimeout(() => {
+                    loadFloorPlanFromURL(floorPlanUrl);
+                }, 500);
+            } else {
+                console.warn('No floor plan URL found for auto-loading');
+            }
+            
+            if (productsData) {
+                try {
+                    const products = typeof productsData === 'string' 
+                        ? JSON.parse(productsData) 
+                        : productsData;
+                    console.log('✅ Products data found:', products);
+                    console.log('✅ Number of products to load:', products.length);
+                    
+                    // Wait for room to be created, then retry if needed
+                    let retries = 0;
+                    const maxRetries = 10;
+                    
+                    function tryLoadProducts() {
+                        if (!hasRoom) {
+                            retries++;
+                            if (retries < maxRetries) {
+                                console.log(`Waiting for room to be created... (attempt ${retries}/${maxRetries})`);
+                                setTimeout(tryLoadProducts, 1000);
+                            } else {
+                                console.warn('Room not created after max retries, loading products anyway...');
+                                loadProductsFromData(products);
+                            }
+                        } else {
+                            console.log('✅ Room ready, loading products now...');
+                            loadProductsFromData(products);
+                        }
+                    }
+                    
+                    // Start trying after a short delay
+                    setTimeout(tryLoadProducts, 2000);
+                } catch (e) {
+                    console.error('Failed to parse products JSON:', e, productsData);
+                }
+            } else {
+                console.warn('No products data found for auto-loading');
+            }
         }
 
         function animate() {
@@ -1751,38 +1893,47 @@
                     return new THREE.BoxGeometry(w, h, d, segments, segments, segments);
                 }
                 
-                // Seat height from floor
-                const seatHeight = seatDims.heightFromFloor || dims.height * 0.42;
-                
-                // Base/Frame - make it more refined and less blocky
+                // Calculate heights - ensure sofa sits on ground (y=0)
+                const legHeight = (legSpecs.height || dims.height * 0.12);
                 const baseDims = dimsRaw.base || {};
-                const baseHeight = baseDims.height || dims.height * 0.28;
+                const baseHeight = baseDims.height || dims.height * 0.25;
+                const hasLegs = (legSpecs.count || components.legs || 4) > 0 && components.hasLegs !== false;
+                
+                // Base sits on legs (if present) or directly on ground at y=0
+                // Legs bottom is at y=0, so leg center is at legHeight/2
+                // Base bottom is at legHeight (if legs) or 0 (if no legs), so base center is at legHeight + baseHeight/2 (or baseHeight/2)
+                const baseY = hasLegs ? legHeight : 0;
+                const seatHeight = baseY + baseHeight + (seatDims.heightFromFloor || dims.height * 0.35);
+                
+                // Base/Frame - make it more refined and ensure it touches ground/legs
                 const baseStyle = baseDims.style || style.design || 'standard';
                 
                 // Create a more refined base with inset
-                const baseGeometry = createRoundedBox(dims.width * 0.98, baseHeight, dims.depth * 0.98, cornerRadius * 0.8, 16);
+                const baseGeometry = createRoundedBox(dims.width * 0.98, baseHeight, dims.depth * 0.98, cornerRadius * 0.8, 20);
                 const baseMatProps = getMaterialType(materials.base?.type || frameMat.type || 'wood');
                 const baseMaterial = new THREE.MeshStandardMaterial({ 
                     color: hexToColor(colors.base || colors.frame || mainColor), 
                     ...baseMatProps,
-                    roughness: materials.base?.roughness || baseMatProps.roughness || 0.7,
-                    metalness: materials.base?.metalness || 0.0
+                    roughness: materials.base?.roughness || baseMatProps.roughness || 0.75,
+                    metalness: materials.base?.metalness || 0.0,
+                    bumpScale: 0.1
                 });
                 const base = new THREE.Mesh(baseGeometry, baseMaterial);
-                base.position.y = baseHeight / 2;
+                base.position.y = baseY + baseHeight / 2; // Sits on legs or ground
                 base.castShadow = true;
                 base.receiveShadow = true;
                 group.add(base);
                 
                 // Add a subtle frame edge for depth
-                const frameEdgeGeometry = new THREE.BoxGeometry(dims.width, baseHeight * 0.15, dims.depth, 16, 1, 16);
+                const frameEdgeGeometry = new THREE.BoxGeometry(dims.width, baseHeight * 0.12, dims.depth, 20, 1, 20);
                 const frameEdgeMaterial = new THREE.MeshStandardMaterial({ 
                     color: hexToColor(colors.frame || mainColor),
                     ...baseMatProps,
-                    roughness: (materials.base?.roughness || 0.7) * 0.8
+                    roughness: (materials.base?.roughness || 0.75) * 0.85,
+                    metalness: 0.0
                 });
                 const frameEdge = new THREE.Mesh(frameEdgeGeometry, frameEdgeMaterial);
-                frameEdge.position.y = baseHeight;
+                frameEdge.position.y = baseY + baseHeight * 0.94;
                 group.add(frameEdge);
 
                 // Backrest - make it more plush and realistic
@@ -1801,8 +1952,9 @@
                     const backMaterial = new THREE.MeshStandardMaterial({ 
                         color: hexToColor(backColor), 
                         ...backMatProps,
-                        roughness: upholsteryMat.roughness || backMatProps.roughness || 0.85,
-                        metalness: 0.0
+                        roughness: upholsteryMat.roughness || backMatProps.roughness || 0.88,
+                        metalness: 0.0,
+                        bumpScale: 0.08
                     });
                     const back = new THREE.Mesh(backGeometry, backMaterial);
                     back.position.set(0, seatHeight + backHeight/2 + 0.05, -dims.depth * 0.42);
@@ -1815,8 +1967,9 @@
                     const paddingGeometry = createRoundedBox(backWidth * 0.98, backHeight * 0.95, backDepth * 0.7, cornerRadius, 16);
                     const paddingMaterial = new THREE.MeshStandardMaterial({ 
                         color: hexToColor(backColor),
-                        roughness: 0.9,
-                        metalness: 0.0
+                        roughness: 0.92,
+                        metalness: 0.0,
+                        bumpScale: 0.06
                     });
                     const padding = new THREE.Mesh(paddingGeometry, paddingMaterial);
                     padding.position.set(0, seatHeight + backHeight/2 + 0.05, -dims.depth * 0.42 + backDepth * 0.15);
@@ -1847,46 +2000,71 @@
                     }
                 }
 
-                // Cushions - make them look plush and realistic
+                // Cushions - make them look plush, curved, and realistic
                 const cushionCount = cushionSpecs.count || components.cushionCount || 3;
-                const cushionThickness = cushionSpecs.thickness || dims.height * 0.22;
+                const cushionThickness = cushionSpecs.thickness || dims.height * 0.24;
                 const cushionSpacing = cushionSpecs.spacing || 0.1;
                 const cushionWidth = cushionSpecs.individualWidth || ((dims.width - (cushionCount - 1) * cushionSpacing - 0.25) / cushionCount);
                 const cushionShape = cushionSpecs.shape || 'rectangular';
                 
                 for (let i = 0; i < cushionCount; i++) {
-                    // Main cushion - make it more plush with better proportions
-                    const cushionGeometry = createRoundedBox(cushionWidth * 0.94, cushionThickness, dims.depth * 0.9, cornerRadius * 0.6, 16);
-                    
+                    // Main cushion - create curved, plush cushion using sphere segments for top curve
                     const cushionMatProps = getMaterialType(upholsteryMat.type || 'fabric');
                     const individualCushionColor = Array.isArray(upholsteryColors.cushions) 
                         ? upholsteryColors.cushions[i % upholsteryColors.cushions.length]
                         : (upholsteryColors.cushions || cushionColor);
+                    
+                    // Base cushion body with more segments for smooth curves
+                    const cushionGeometry = createRoundedBox(cushionWidth * 0.95, cushionThickness, dims.depth * 0.92, cornerRadius * 0.8, 24);
+                    
                     const cushionMaterial = new THREE.MeshStandardMaterial({ 
                         color: hexToColor(individualCushionColor), 
                         ...cushionMatProps,
-                        roughness: upholsteryMat.roughness || cushionMatProps.roughness || 0.88,
-                        metalness: 0.0
+                        roughness: upholsteryMat.roughness || cushionMatProps.roughness || 0.92,
+                        metalness: 0.0,
+                        bumpScale: 0.05
                     });
                     const cushion = new THREE.Mesh(cushionGeometry, cushionMaterial);
                     const xPos = -dims.width/2 + cushionWidth/2 + 0.12 + i * (cushionWidth + cushionSpacing);
-                    cushion.position.set(xPos, seatHeight + cushionThickness/2 + 0.02, 0);
-                    cushion.rotation.x = -0.04; // More natural tilt
+                    cushion.position.set(xPos, seatHeight + cushionThickness/2, 0);
+                    cushion.rotation.x = -0.05; // More natural tilt
                     cushion.castShadow = true;
                     cushion.receiveShadow = true;
                     group.add(cushion);
                     
-                    // Add a subtle top layer for depth
-                    const topLayerGeometry = createRoundedBox(cushionWidth * 0.92, cushionThickness * 0.3, dims.depth * 0.88, cornerRadius * 0.5, 12);
-                    const topLayerMaterial = new THREE.MeshStandardMaterial({ 
+                    // Add curved top layer using sphere segments for realistic puffiness
+                    const topCurveHeight = cushionThickness * 0.35;
+                    const topCurveGeometry = new THREE.SphereGeometry(cushionWidth * 0.4, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2.5);
+                    const topCurveMaterial = new THREE.MeshStandardMaterial({ 
                         color: hexToColor(individualCushionColor),
-                        roughness: 0.9,
+                        roughness: 0.95,
                         metalness: 0.0
                     });
-                    const topLayer = new THREE.Mesh(topLayerGeometry, topLayerMaterial);
-                    topLayer.position.set(xPos, seatHeight + cushionThickness * 0.85, 0);
-                    topLayer.rotation.x = -0.04;
-                    group.add(topLayer);
+                    const topCurve = new THREE.Mesh(topCurveGeometry, topCurveMaterial);
+                    topCurve.scale.set(1, 0.6, dims.depth * 0.9 / (cushionWidth * 0.8));
+                    topCurve.position.set(xPos, seatHeight + cushionThickness * 0.82, 0);
+                    topCurve.rotation.x = -0.05;
+                    group.add(topCurve);
+                    
+                    // Add side curves for rounded edges
+                    const sideCurveGeometry = new THREE.SphereGeometry(cushionThickness * 0.3, 16, 12, 0, Math.PI * 2, 0, Math.PI);
+                    const sideCurveMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(individualCushionColor),
+                        roughness: 0.92,
+                        metalness: 0.0
+                    });
+                    // Left side curve
+                    const leftSideCurve = new THREE.Mesh(sideCurveGeometry, sideCurveMaterial);
+                    leftSideCurve.scale.set(0.3, 1, dims.depth * 0.9 / (cushionThickness * 0.6));
+                    leftSideCurve.position.set(xPos - cushionWidth * 0.45, seatHeight + cushionThickness/2, 0);
+                    leftSideCurve.rotation.z = Math.PI / 2;
+                    group.add(leftSideCurve);
+                    // Right side curve
+                    const rightSideCurve = new THREE.Mesh(sideCurveGeometry, sideCurveMaterial);
+                    rightSideCurve.scale.set(0.3, 1, dims.depth * 0.9 / (cushionThickness * 0.6));
+                    rightSideCurve.position.set(xPos + cushionWidth * 0.45, seatHeight + cushionThickness/2, 0);
+                    rightSideCurve.rotation.z = -Math.PI / 2;
+                    group.add(rightSideCurve);
                     
                     // Add buttons if specified - make them more visible
                     if (details.buttons) {
@@ -1947,8 +2125,9 @@
                     const leftArmPadGeometry = createRoundedBox(armWidth * 0.9, armHeight * 0.25, armDepth * 0.95, cornerRadius * 0.4, 12);
                     const leftArmPadMaterial = new THREE.MeshStandardMaterial({ 
                         color: hexToColor(armColor),
-                        roughness: 0.85,
-                        metalness: 0.0
+                        roughness: 0.88,
+                        metalness: 0.0,
+                        bumpScale: 0.05
                     });
                     const leftArmPad = new THREE.Mesh(leftArmPadGeometry, leftArmPadMaterial);
                     leftArmPad.position.set(-dims.width/2 + armWidth/2, seatHeight + armHeight * 0.875, 0);
@@ -1971,19 +2150,19 @@
                     const rightArmPadGeometry = createRoundedBox(armWidth * 0.9, armHeight * 0.25, armDepth * 0.95, cornerRadius * 0.4, 12);
                     const rightArmPadMaterial = new THREE.MeshStandardMaterial({ 
                         color: hexToColor(armColor),
-                        roughness: 0.85,
-                        metalness: 0.0
+                        roughness: 0.88,
+                        metalness: 0.0,
+                        bumpScale: 0.05
                     });
                     const rightArmPad = new THREE.Mesh(rightArmPadGeometry, rightArmPadMaterial);
                     rightArmPad.position.set(dims.width/2 - armWidth/2, seatHeight + armHeight * 0.875, 0);
                     group.add(rightArmPad);
                 }
 
-                // Legs - make them more refined and visible
+                // Legs - make them more refined, visible, and ensure sofa sits on ground
                 const legCount = legSpecs.count || components.legs || 4;
                 if (legCount > 0 && components.hasLegs !== false) {
                     const legStyle = legSpecs.style || 'tapered';
-                    const legHeight = legSpecs.height || dims.height * 0.15;
                     const legWidth = legSpecs.width || 0.05;
                     const legDepth = legSpecs.depth || 0.05;
                     const legAngle = legSpecs.angle || 0;
@@ -1991,20 +2170,21 @@
                     let legGeometry;
                     if (legStyle === 'tapered' || legStyle === 'modern') {
                         // Tapered leg - more elegant
-                        legGeometry = new THREE.CylinderGeometry(legWidth/2 * 0.5, legWidth/2, legHeight, 16);
+                        legGeometry = new THREE.CylinderGeometry(legWidth/2 * 0.5, legWidth/2, legHeight, 20);
                     } else if (legStyle === 'square' || legStyle === 'block') {
                         legGeometry = new THREE.BoxGeometry(legWidth, legHeight, legDepth);
                     } else {
                         // Standard cylindrical
-                        legGeometry = new THREE.CylinderGeometry(legWidth/2, legWidth/2, legHeight, 16);
+                        legGeometry = new THREE.CylinderGeometry(legWidth/2, legWidth/2, legHeight, 20);
                     }
                     
                     const legMatProps = getMaterialType(legMat.type || materials.legs?.type || 'wood');
                     const legMaterial = new THREE.MeshStandardMaterial({ 
                         color: hexToColor(legColor || colors.legs || mainColor), 
                         ...legMatProps,
-                        roughness: materials.legs?.roughness || legMatProps.roughness || 0.6,
-                        metalness: materials.legs?.metalness || 0.0
+                        roughness: materials.legs?.roughness || legMatProps.roughness || 0.65,
+                        metalness: materials.legs?.metalness || 0.0,
+                        bumpScale: 0.1
                     });
                     
                     const positions = [
@@ -2016,7 +2196,8 @@
                     
                     positions.slice(0, legCount).forEach((pos, idx) => {
                         const leg = new THREE.Mesh(legGeometry, legMaterial);
-                        leg.position.set(pos[0], pos[1], pos[2]);
+                        // Leg center at legHeight/2, so bottom is at y=0 (ground level)
+                        leg.position.set(pos[0], legHeight/2, pos[2]);
                         if (legAngle !== 0) {
                             leg.rotation.z = legAngle * (Math.PI / 180);
                         }
@@ -2208,7 +2389,10 @@
                 group.add(mesh);
             }
 
-            group.position.set(x, y, z);
+            // Position group - for sofas/chairs, ensure y=0 so furniture sits on ground
+            // All internal geometry is positioned relative to group origin (y=0 = ground)
+            const finalY = (type.includes('sofa') || type.includes('couch') || type.includes('chair')) ? 0 : y;
+            group.position.set(x, finalY, z);
             group.castShadow = true;
             group.receiveShadow = true;
             return group;
@@ -2293,45 +2477,65 @@
         // EVENT HANDLERS
         // ============================================================================
         function onMouseDown(e) {
-            if (e.button === 2) {
-                isRotatingCamera = true;
-                isLooking = true;
-                lastMouseX = e.clientX;
-                lastMouseY = e.clientY;
-            } else if (e.button === 0 && !isInsideView && !isRotatingCamera) {
-                // Left click - check for furniture selection/dragging
-                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-                
-                raycaster.setFromCamera(mouse, camera);
-                
-                // Check for furniture intersection
-                const intersects = raycaster.intersectObjects(furnitureObjects, true);
-                
-                if (intersects.length > 0) {
-                    // Find the furniture group (parent)
-                    let furnitureObj = intersects[0].object;
-                    while (furnitureObj && !furnitureObj.userData.isFurniture) {
-                        furnitureObj = furnitureObj.parent;
+            // Prevent default context menu
+            e.preventDefault();
+            
+            if (isInsideView) {
+                // First-person mode - right-click for look around
+                if (e.button === 2 || e.button === 0) {
+                    isLooking = true;
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                }
+            } else {
+                // Outside view mode
+                if (e.button === 0) {
+                    // Left click - check for furniture first, then camera rotation
+                    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    
+                    raycaster.setFromCamera(mouse, camera);
+                    
+                    // Check for furniture intersection
+                    const intersects = raycaster.intersectObjects(furnitureObjects, true);
+                    
+                    if (intersects.length > 0) {
+                        // Find the furniture group (parent)
+                        let furnitureObj = intersects[0].object;
+                        while (furnitureObj && !furnitureObj.userData.isFurniture) {
+                            furnitureObj = furnitureObj.parent;
+                        }
+                        
+                        if (furnitureObj && furnitureObj.userData.isFurniture) {
+                            // Start dragging furniture
+                            isDragging = true;
+                            draggedObject = furnitureObj;
+                            selectedObject = furnitureObj;
+                            updateFurnitureList();
+                            document.getElementById('selectedControls').style.display = 'block';
+                            
+                            // Calculate offset from click point to object center
+                            const worldPosition = new THREE.Vector3();
+                            furnitureObj.getWorldPosition(worldPosition);
+                            const intersectionPoint = intersects[0].point;
+                            dragOffset.copy(worldPosition).sub(intersectionPoint);
+                            dragOffset.y = 0; // Keep on floor
+                            
+                            // Change cursor
+                            document.body.style.cursor = 'grabbing';
+                            return; // Don't rotate camera
+                        }
                     }
                     
-                    if (furnitureObj && furnitureObj.userData.isFurniture) {
-                        isDragging = true;
-                        draggedObject = furnitureObj;
-                        selectedObject = furnitureObj;
-                        updateFurnitureList();
-                        document.getElementById('selectedControls').style.display = 'block';
-                        
-                        // Calculate offset from click point to object center
-                        const worldPosition = new THREE.Vector3();
-                        furnitureObj.getWorldPosition(worldPosition);
-                        const intersectionPoint = intersects[0].point;
-                        dragOffset.copy(worldPosition).sub(intersectionPoint);
-                        dragOffset.y = 0; // Keep on floor
-                        
-                        // Change cursor
-                        document.body.style.cursor = 'grabbing';
-                    }
+                    // No furniture hit - rotate camera with left click + drag
+                    isRotatingCamera = true;
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                } else if (e.button === 2) {
+                    // Right click - pan camera (alternative)
+                    isRotatingCamera = true;
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
                 }
             }
         }
@@ -2345,15 +2549,19 @@
                 // Raycast to floor plane
                 raycaster.setFromCamera(mouse, camera);
                 const intersectionPoint = new THREE.Vector3();
-                raycaster.ray.intersectPlane(floorPlane, intersectionPoint);
                 
-                // Apply offset and update position
-                intersectionPoint.add(dragOffset);
-                draggedObject.position.x = intersectionPoint.x;
-                draggedObject.position.z = intersectionPoint.z;
-                // Keep Y position (height) unchanged
+                if (floorPlane) {
+                    raycaster.ray.intersectPlane(floorPlane, intersectionPoint);
+                    
+                    // Apply offset and update position
+                    intersectionPoint.add(dragOffset);
+                    draggedObject.position.x = intersectionPoint.x;
+                    draggedObject.position.z = intersectionPoint.z;
+                    // Keep Y position (height) unchanged
+                }
                 
             } else if (isRotatingCamera && !isInsideView) {
+                // Rotate camera (orbit mode)
                 const dx = e.clientX - lastMouseX;
                 const dy = e.clientY - lastMouseY;
 
@@ -2364,7 +2572,9 @@
                 
                 lastMouseX = e.clientX;
                 lastMouseY = e.clientY;
+                
             } else if (isLooking && isInsideView) {
+                // First-person look around
                 const dx = e.clientX - lastMouseX;
                 const dy = e.clientY - lastMouseY;
 
@@ -2378,8 +2588,9 @@
 
                 lastMouseX = e.clientX;
                 lastMouseY = e.clientY;
-            } else if (!isInsideView && !isRotatingCamera) {
-                // Update cursor on hover
+                
+            } else if (!isInsideView && !isRotatingCamera && !isDragging) {
+                // Update cursor on hover over furniture
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
                 
@@ -2394,15 +2605,17 @@
                     if (furnitureObj && furnitureObj.userData.isFurniture) {
                         document.body.style.cursor = 'grab';
                     } else {
-                        document.body.style.cursor = 'default';
+                        document.body.style.cursor = 'move';
                     }
                 } else {
-                    document.body.style.cursor = 'default';
+                    document.body.style.cursor = 'move'; // Indicate camera can be rotated
                 }
             }
         }
 
-        function onMouseUp() {
+        function onMouseUp(e) {
+            e.preventDefault();
+            
             if (isDragging) {
                 isDragging = false;
                 draggedObject = null;
@@ -2530,8 +2743,8 @@
 🔹 MODEL PATH (optional):
   • modelPath: "path/to/model.fbx" or null for procedural generation
 
-📸 CLAUDE AI IMAGE ANALYSIS:
-When you upload a photo via "🪑 Add Furniture", Claude will:
+📸 GEMINI AI IMAGE ANALYSIS:
+When you upload a photo via "🪑 Add Furniture", Gemini will:
   ✅ Detect sofas and chairs in the image
   ✅ Automatically edit metadata to match what it sees
   ✅ Update dimensions, colors, materials, and style
@@ -2570,7 +2783,7 @@ When you upload a photo via "🪑 Add Furniture", Claude will:
                 }
 
                 const x = parseFloat(document.getElementById('metadataX').value) || 0;
-                const z = parseFloat(document.getElementById('metadataZ').value) || -1.5;
+                const z = parseFloat(document.getElementById('metadataZ').value) || -2.5;
 
                 const id = Date.now();
                 const mesh = await createCustomFurniture(metadata, x, 0, z);
@@ -2596,7 +2809,7 @@ When you upload a photo via "🪑 Add Furniture", Claude will:
         }
 
         function openApiKeyModal() {
-            document.getElementById('apiKeyInput').value = claudeApiKey;
+            document.getElementById('apiKeyInput').value = geminiApiKey;
             document.getElementById('apiKeyModal').classList.add('show');
         }
 
@@ -2607,8 +2820,8 @@ When you upload a photo via "🪑 Add Furniture", Claude will:
         function saveApiKey() {
             const apiKey = document.getElementById('apiKeyInput').value.trim();
             if (apiKey) {
-                claudeApiKey = apiKey;
-                localStorage.setItem('claudeApiKey', apiKey);
+                geminiApiKey = apiKey;
+                localStorage.setItem('geminiApiKey', apiKey);
                 showStatus('API key saved! 🔑');
                 closeApiKeyModal();
             } else {
@@ -2726,41 +2939,33 @@ When you upload a photo via "🪑 Add Furniture", Claude will:
                 throw new Error('Image encoding produced empty result');
             }
             
-            if (!claudeApiKey) {
+            if (!geminiApiKey) {
                 showStatus('No API key set! Click 🔑 API Key to add one! ⚠️');
                 return;
             }
             
             try {
                 // Validate API key
-                if (!claudeApiKey || claudeApiKey.length < 20) {
+                if (!geminiApiKey || geminiApiKey.length < 20) {
                     throw new Error('Invalid API key. Please check your API key in settings.');
                 }
                 
-                console.log('Calling Claude API...', {
-                    apiKeyPrefix: claudeApiKey.substring(0, 15) + '...',
+                console.log('Calling Gemini API...', {
+                    apiKeyPrefix: geminiApiKey.substring(0, 15) + '...',
                     imageSize: `${width}x${height}`,
-                    model: 'claude-3-sonnet-20240229'
+                    model: 'gemini-2.5-flash'
                 });
                 
-                const apiUrl = 'https://api.anthropic.com/v1/messages';
+                // Gemini API endpoint with API key as query parameter
+                // Try gemini-2.5-flash first (faster and widely available), fallback to gemini-pro-vision
+                let modelName = 'gemini-2.5-flash';
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiApiKey}`;
                 
+                // Gemini API request format
                 const requestBodyData = {
-                    model: 'claude-3-sonnet-20240229', // Claude 3 Sonnet - widely available
-                    max_tokens: 4000,
-                    messages: [{
-                        role: 'user',
-                        content: [
+                    contents: [{
+                        parts: [
                             {
-                                type: 'image',
-                                source: {
-                                    type: 'base64',
-                                    media_type: 'image/jpeg',
-                                    data: imageBase64
-                                }
-                            },
-                            {
-                                type: 'text',
                                 text: `Analyze this photo and identify any SOFAS or CHAIRS. For each piece of furniture you detect, edit and update the appropriate metadata template below based on what you see in the image.
 
 Use these templates as a starting point and modify ONLY the values that you can observe in the photo:
@@ -2811,22 +3016,29 @@ CRITICAL RULES:
 
 IMPORTANT: Edit ALL relevant fields to make the metadata match the image as closely as possible!
 The 3D object will be generated based on your edited metadata.`
+                            },
+                            {
+                                inlineData: {
+                                    mimeType: 'image/jpeg',
+                                    data: imageBase64
+                                }
                             }
                         ]
-                    }]
+                    }],
+                    generationConfig: {
+                        maxOutputTokens: 4000
+                    }
                 };
                 
-                // Direct API call to Claude
-                showStatus('Calling Claude API... 🔄');
+                // Direct API call to Gemini
+                showStatus('Calling Gemini API... 🔄');
                 
                 let response;
                 try {
                     response = await fetch(apiUrl, {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'application/json',
-                            'x-api-key': claudeApiKey,
-                            'anthropic-version': '2023-06-01'
+                            'Content-Type': 'application/json'
                         },
                         body: JSON.stringify(requestBodyData),
                         mode: 'cors'
@@ -2834,7 +3046,7 @@ The 3D object will be generated based on your edited metadata.`
                 } catch (fetchError) {
                     showStatus('❌ API call failed (see console)');
                     console.error('API call error:', fetchError);
-                    throw new Error('Failed to call Claude API: ' + fetchError.message);
+                    throw new Error('Failed to call Gemini API: ' + fetchError.message);
                 }
                 
                 if (!response.ok) {
@@ -2851,17 +3063,20 @@ The 3D object will be generated based on your edited metadata.`
                 
                 let data = await response.json();
                 
-                // Check for errors in response
+                // Check for errors in response (Gemini format)
                 if (data.error) {
                     throw new Error(data.error.message || data.error);
                 }
                 
-                if (!data.content || !data.content[0] || !data.content[0].text) {
+                // Gemini response format: data.candidates[0].content.parts[0].text
+                if (!data.candidates || !data.candidates[0] || !data.candidates[0].content || 
+                    !data.candidates[0].content.parts || !data.candidates[0].content.parts[0] || 
+                    !data.candidates[0].content.parts[0].text) {
                     throw new Error('Invalid response format from API - missing content');
                 }
                 
-                const content = data.content[0].text;
-                console.log('Claude response preview:', content.substring(0, 200) + '...');
+                const content = data.candidates[0].content.parts[0].text;
+                console.log('Gemini response preview:', content.substring(0, 200) + '...');
                 
                 // Extract JSON from response (handle markdown code blocks)
                 let jsonText = content;
@@ -2873,7 +3088,7 @@ The 3D object will be generated based on your edited metadata.`
                     if (jsonMatch) {
                         jsonText = jsonMatch[0];
                     } else {
-                        throw new Error('Could not find JSON array in Claude response. Response: ' + content.substring(0, 500));
+                        throw new Error('Could not find JSON array in Gemini response. Response: ' + content.substring(0, 500));
                     }
                 }
                 
@@ -2894,14 +3109,14 @@ The 3D object will be generated based on your edited metadata.`
                 }
                 
             } catch (error) {
-                console.error('Claude API error:', error);
+                console.error('Gemini API error:', error);
                 console.error('Error details:', {
                     message: error.message,
                     name: error.name,
                     stack: error.stack,
-                    apiKeyPresent: !!claudeApiKey,
-                    apiKeyLength: claudeApiKey?.length || 0,
-                    apiKeyPrefix: claudeApiKey ? claudeApiKey.substring(0, 15) + '...' : 'none'
+                    apiKeyPresent: !!geminiApiKey,
+                    apiKeyLength: geminiApiKey?.length || 0,
+                    apiKeyPrefix: geminiApiKey ? geminiApiKey.substring(0, 15) + '...' : 'none'
                 });
                 
                 let errorMessage = error.message;
@@ -2922,13 +3137,13 @@ The 3D object will be generated based on your edited metadata.`
                 return; // Don't create default furniture
             }
             
-            // Create custom 3D furniture from Claude's metadata
-            const posMap = { 'left': -2.5, 'center': 0, 'right': 2.5, 'front': -1.5, 'back': 1.5 };
+            // Create custom 3D furniture from Gemini's metadata
+            const posMap = { 'left': -2.5, 'center': 0, 'right': 2.5, 'front': -2.5, 'back': 2.5 };
             
             // Load furniture asynchronously
             const loadPromises = detectedFurniture.map(async (item, i) => {
                 const x = posMap[item.position?.x] || (i * 2.5 - 2.5);
-                const z = posMap[item.position?.z] || -1.5;
+                const z = posMap[item.position?.z] || -2.5;
                 
                 const id = Date.now() + i;
                 const mesh = await createCustomFurniture(item, x, 0, z);
@@ -2947,7 +3162,7 @@ The 3D object will be generated based on your edited metadata.`
             
             await Promise.all(loadPromises);
             updateFurnitureList();
-            showStatus(`Created ${detectedFurniture.length} custom furniture items from Claude analysis! 🪑✨`);
+            showStatus(`Created ${detectedFurniture.length} custom furniture items from Gemini analysis! 🪑✨`);
         }
 
         // ============================================================================
@@ -2961,6 +3176,219 @@ The 3D object will be generated based on your edited metadata.`
             setTimeout(() => {
                 statusEl.classList.remove('show');
             }, 3500);
+        }
+
+        // ============================================================================
+        // AUTO-LOAD FUNCTIONS (for integration)
+        // ============================================================================
+        async function loadFloorPlanFromURL(url) {
+            try {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                
+                img.onload = function() {
+                    // Show preview
+                    const preview = document.getElementById('floorPlanPreview');
+                    preview.src = url;
+                    document.getElementById('floorPlanPreviewContainer').style.display = 'block';
+                    
+                    // Show processing indicator
+                    document.getElementById('processingIndicator').style.display = 'block';
+                    
+                    // Analyze floor plan
+                    setTimeout(() => {
+                        floorPlanData = analyzeFloorPlan(img);
+                        create3DFromFloorPlan(floorPlanData);
+                        document.getElementById('processingIndicator').style.display = 'none';
+                        showStatus('Floor plan loaded successfully! 🏗️');
+                    }, 500);
+                };
+                
+                img.onerror = function() {
+                    showStatus('Failed to load floor plan image ⚠️');
+                    console.error('Failed to load floor plan from:', url);
+                };
+                
+                img.src = url;
+            } catch (error) {
+                console.error('Error loading floor plan:', error);
+                showStatus('Error loading floor plan ⚠️');
+            }
+        }
+
+        async function loadProductsFromData(products) {
+            if (!Array.isArray(products) || products.length === 0) {
+                console.log('No products to load or invalid format');
+                return;
+            }
+
+            if (!hasRoom) {
+                console.log('No room yet, waiting...');
+                setTimeout(() => loadProductsFromData(products), 1000);
+                return;
+            }
+
+            showStatus(`Loading ${products.length} products... 🪑`);
+            
+            // Convert products to furniture metadata format
+            const loadPromises = products.map(async (product, i) => {
+                try {
+                    // Parse dimensions if provided as string (e.g., "48\" x 24\" x 18\"")
+                    let dimensions = { width: 1.0, height: 0.5, depth: 1.0 };
+                    if (product.dimensions) {
+                        const dims = parseDimensions(product.dimensions);
+                        dimensions = {
+                            width: dims.width || 1.0,
+                            height: dims.height || 0.5,
+                            depth: dims.depth || 1.0
+                        };
+                    }
+
+                    // Parse placement to get x, z coordinates
+                    let x = 0, z = -2.5;
+                    if (product.placement) {
+                        const pos = parsePlacement(product.placement);
+                        x = pos.x;
+                        z = pos.z;
+                    } else {
+                        // Distribute products in a grid if no placement
+                        const gridSize = Math.ceil(Math.sqrt(products.length));
+                        const spacing = 3;
+                        x = ((i % gridSize) - (gridSize - 1) / 2) * spacing;
+                        z = (Math.floor(i / gridSize) - (gridSize - 1) / 2) * spacing;
+                    }
+
+                    // Determine furniture type from category/name
+                    let furnitureType = 'furniture';
+                    const categoryLower = (product.category || '').toLowerCase();
+                    const nameLower = (product.name || '').toLowerCase();
+                    
+                    if (categoryLower.includes('light') || nameLower.includes('lamp') || nameLower.includes('light')) {
+                        furnitureType = 'lamp';
+                    } else if (categoryLower.includes('plant') || nameLower.includes('plant')) {
+                        furnitureType = 'plant';
+                    } else if (nameLower.includes('sofa') || nameLower.includes('couch')) {
+                        furnitureType = 'sofa';
+                    } else if (nameLower.includes('chair')) {
+                        furnitureType = 'chair';
+                    } else if (nameLower.includes('table')) {
+                        furnitureType = 'table';
+                    } else if (categoryLower.includes('furniture')) {
+                        furnitureType = 'furniture';
+                    }
+                    
+                    // Create metadata object with proper type mapping
+                    const metadata = {
+                        type: furnitureType,
+                        name: product.name || `${product.category || 'Item'} ${i + 1}`,
+                        dimensions: dimensions,
+                        colors: parseColors(product.color_style),
+                        materials: {},
+                        components: {}
+                    };
+
+                    const id = Date.now() + i;
+                    const mesh = await createCustomFurniture(metadata, x, 0, z);
+                    
+                    mesh.userData = {
+                        id: id,
+                        name: metadata.name,
+                        type: metadata.type,
+                        isFurniture: true
+                    };
+                    
+                    scene.add(mesh);
+                    furnitureObjects.push(mesh);
+                    furnitureList.push({ id, name: metadata.name, type: metadata.type });
+                    
+                    return mesh;
+                } catch (error) {
+                    console.error(`Error loading product ${i}:`, error);
+                    return null;
+                }
+            });
+
+            await Promise.all(loadPromises);
+            updateFurnitureList();
+            showStatus(`Loaded ${products.length} products! ✨`);
+        }
+
+        function parseDimensions(dimStr) {
+            // Parse dimensions like "48\" x 24\" x 18\"" or "48x24x18"
+            const match = dimStr.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/i);
+            if (match) {
+                // Convert inches to meters (divide by 39.37)
+                return {
+                    width: parseFloat(match[1]) / 39.37,
+                    depth: parseFloat(match[2]) / 39.37,
+                    height: parseFloat(match[3]) / 39.37
+                };
+            }
+            return { width: 1.0, height: 0.5, depth: 1.0 };
+        }
+
+        function parsePlacement(placementStr) {
+            // Simple placement parsing - look for keywords like "center", "corner", "left", "right"
+            const str = placementStr.toLowerCase();
+            let x = 0, z = -2.5;
+            
+            if (str.includes('center')) x = 0;
+            else if (str.includes('left')) x = -3;
+            else if (str.includes('right')) x = 3;
+            
+            if (str.includes('front')) z = -4;
+            else if (str.includes('back')) z = 2;
+            else if (str.includes('corner')) {
+                x = str.includes('left') ? -4 : 4;
+                z = str.includes('front') ? -4 : 2;
+            }
+            
+            return { x, z };
+        }
+
+        function parseColors(colorStyleStr) {
+            if (!colorStyleStr) return {};
+            
+            const str = colorStyleStr.toLowerCase();
+            const colors = {};
+            
+            // Parse frame/base color
+            if (str.includes('brown') || str.includes('wood') || str.includes('bamboo')) {
+                colors.frame = '#8B4513';
+                colors.base = '#8B4513';
+            } else if (str.includes('white') || str.includes('cream')) {
+                colors.frame = '#FFFFFF';
+                colors.base = '#FFFFFF';
+            } else if (str.includes('black') || str.includes('dark')) {
+                colors.frame = '#2a2a2a';
+                colors.base = '#2a2a2a';
+            } else if (str.includes('gray') || str.includes('grey')) {
+                colors.frame = '#808080';
+                colors.base = '#808080';
+            } else if (str.includes('green')) {
+                colors.frame = '#4CAF50';
+                colors.base = '#66BB6A';
+            } else if (str.includes('natural') || str.includes('tan')) {
+                colors.frame = '#D2B48C';
+                colors.base = '#D2B48C';
+            } else {
+                colors.frame = '#8B4513'; // Default brown
+                colors.base = '#8B4513';
+            }
+            
+            // Parse fabric/upholstery color for furniture
+            if (str.includes('gray') || str.includes('grey')) {
+                colors.upholstery = { main: '#9E9E9E', cushions: '#BDBDBD' };
+                colors.fabric = '#9E9E9E';
+            } else if (str.includes('beige') || str.includes('cream')) {
+                colors.upholstery = { main: '#F5F5DC', cushions: '#FFF8DC' };
+                colors.fabric = '#F5F5DC';
+            } else if (str.includes('blue')) {
+                colors.upholstery = { main: '#64B5F6', cushions: '#90CAF9' };
+                colors.fabric = '#64B5F6';
+            }
+            
+            return colors;
         }
 
         // ============================================================================
