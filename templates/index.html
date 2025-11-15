@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoDesign AI - Sustainable Interior Design</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌱 EcoDesign AI</h1>
+            <p class="subtitle">Sustainable Interior Design Powered by Claude AI</p>
+            <p class="description">Upload your floor plan and room photos to get personalized, eco-friendly interior design recommendations</p>
+        </header>
+
+        <main>
+            <form id="designForm" enctype="multipart/form-data">
+                <div class="form-section">
+                    <h2>📐 Upload Your Space</h2>
+                    
+                    <div class="upload-group">
+                        <label for="floor_plan">
+                            <span class="label-text">Floor Plan *</span>
+                            <span class="label-hint">Upload a single floor plan image</span>
+                        </label>
+                        <input type="file" id="floor_plan" name="floor_plan" accept="image/*" required>
+                        <div class="file-preview" id="floorPlanPreview"></div>
+                    </div>
+
+                    <div class="upload-group">
+                        <label for="room_photos">
+                            <span class="label-text">Room Photos *</span>
+                            <span class="label-hint">Upload 1-5 photos of your rooms</span>
+                        </label>
+                        <input type="file" id="room_photos" name="room_photos" accept="image/*" multiple required>
+                        <div class="file-preview" id="roomPhotosPreview"></div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h2>🎨 Design Preferences</h2>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="budget">Budget Range</label>
+                            <select id="budget" name="budget">
+                                <option value="low">Low (Budget-Friendly)</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High (Premium)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="style">Preferred Style</label>
+                            <select id="style" name="style">
+                                <option value="modern" selected>Modern</option>
+                                <option value="minimalist">Minimalist</option>
+                                <option value="rustic">Rustic</option>
+                                <option value="industrial">Industrial</option>
+                                <option value="scandinavian">Scandinavian</option>
+                                <option value="boho">Bohemian</option>
+                                <option value="traditional">Traditional</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priorities">Priorities (comma-separated)</label>
+                        <input type="text" id="priorities" name="priorities" 
+                               value="sustainability,functionality,aesthetics" 
+                               placeholder="e.g., sustainability,functionality,aesthetics">
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    <span class="btn-text">🚀 Get Sustainable Design Recommendations</span>
+                    <span class="btn-loading" style="display: none;">Analyzing...</span>
+                </button>
+            </form>
+
+            <div id="results" class="results hidden">
+                <h2>✨ Your Sustainable Design Recommendations</h2>
+                <div id="recommendations" class="recommendations-content"></div>
+                <button onclick="resetForm()" class="reset-btn">Start Over</button>
+            </div>
+
+            <div id="error" class="error hidden"></div>
+        </main>
+
+        <footer>
+            <p>Built with ❤️ for a more sustainable future | Powered by Claude AI</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
+
