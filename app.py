@@ -14,6 +14,9 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
+# Ensure static directory exists for 3D environments
+os.makedirs(os.path.join('static', '3d-environments'), exist_ok=True)
+
 # Ensure uploads directory exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
@@ -187,21 +190,41 @@ Please provide:
    - Plants for air quality and aesthetics
    - Water-saving fixtures if applicable
 
-3. **Layout Optimization**: 
+3. **Products & Items List** (CRITICAL - Required for 3D Environment):
+   This is the MOST IMPORTANT section. You MUST provide a detailed, structured list of ALL recommended furniture and items that will be placed in the 3D room. For EACH item, use this EXACT format:
+   
+   - [Category] Item Name - Dimensions (e.g., "48\" x 24\" x 18\"") - Material Description - Placement Location (e.g., "center of room", "left corner", "near window") - Color/Style
+   
+   Examples:
+   - [Furniture] Bamboo Coffee Table - 48\" x 24\" x 18\" - Reclaimed bamboo with natural finish - Center of living room near sofa - Medium brown with natural grain
+   - [Lighting] LED Floor Lamp - 60\" height x 8\" base - Recycled aluminum with adjustable shade - Left corner near reading chair - Natural wood base with white shade
+   - [Plants] Snake Plant - 24\" height - Recycled ceramic pot - Near window for natural light - Green leaves with vertical growth pattern
+   - [Furniture] Recycled Fabric Sofa - 84\" x 36\" x 34\" - Sustainable fabric with recycled foam - Against main wall facing center - Gray eco-friendly fabric
+   - [Decor] Wall Art Set - 24\" x 36\" - Recycled frame with sustainable print - Above sofa on main wall - Natural earth tones
+   
+   IMPORTANT: 
+   - Include at least 5-8 specific furniture items and decor pieces
+   - Use categories like: Furniture, Lighting, Plants, Decor, Textiles, Accessories
+   - Provide approximate dimensions (width x depth x height)
+   - Include placement suggestions (where in the room)
+   - Mention colors/materials for visual accuracy
+   - Focus on sustainable, eco-friendly items
+
+4. **Layout Optimization**: 
    - How to improve space utilization
    - Furniture placement for better flow and energy efficiency
    - Suggestions for multi-functional pieces
 
-4. **Budget-Conscious Sustainable Options**: 
+5. **Budget-Conscious Sustainable Options**: 
    - Cost-effective eco-friendly alternatives
    - DIY sustainable design ideas
    - Where to find second-hand or upcycled furniture
 
-5. **Actionable Next Steps**: 
+6. **Actionable Next Steps**: 
    - Priority recommendations to implement first
    - Estimated impact (energy savings, carbon footprint reduction)
 
-Please be specific, practical, and focus on sustainability throughout your recommendations. Format your response clearly with sections and bullet points.
+Please be specific, practical, and focus on sustainability throughout your recommendations. Format your response clearly with sections and bullet points. MOST IMPORTANTLY: Make sure the "Products & Items List" section includes detailed items in the format specified above, as these will be automatically placed in a 3D visualization.
 """
         })
         
@@ -231,6 +254,9 @@ Provide practical, actionable advice that balances sustainability with aesthetic
             )
             
             recommendations = response.content[0].text
+            
+            # Debug: Log recommendations length
+            print(f"📝 Received recommendations ({len(recommendations)} characters)")
         except Exception as api_error:
             # Provide more detailed error messages for common Anthropic API errors
             error_msg = str(api_error)
@@ -253,9 +279,17 @@ Provide practical, actionable advice that balances sustainability with aesthetic
                     'error': f'Claude API Error: {error_msg}'
                 }), 500
         
-        # Clean up uploaded files
+        # Parse products from recommendations
+        from three_d_module import parse_products_from_recommendations
+        products = parse_products_from_recommendations(recommendations)
+        
+        # Debug: Log parsed products
+        print(f"📦 Parsed {len(products)} products from recommendations:")
+        for i, p in enumerate(products, 1):
+            print(f"   {i}. [{p.get('category', '?')}] {p.get('name', '?')} - {p.get('dimensions', 'no dims')}")
+        
+        # Clean up uploaded room photos (keep floor plan for 3D environment)
         try:
-            os.remove(floor_plan_path)
             for i in range(len(room_photo_data)):
                 photo_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(f"{i}_{room_photos[i].filename}"))
                 if os.path.exists(photo_path):
@@ -263,9 +297,15 @@ Provide practical, actionable advice that balances sustainability with aesthetic
         except:
             pass  # Don't fail if cleanup fails
         
+        # Return recommendations and metadata for 3D environment creation
         return jsonify({
             'success': True,
-            'recommendations': recommendations
+            'recommendations': recommendations,
+            'floor_plan_path': floor_plan_path,  # Keep for 3D environment
+            'floor_plan_filename': floor_plan.filename,
+            'products': products,  # Parsed product list
+            'style': style,
+            'budget': budget
         })
     
     except Exception as e:
@@ -274,6 +314,68 @@ Provide practical, actionable advice that balances sustainability with aesthetic
         error_details = traceback.format_exc()
         print(f"Error details: {error_details}")  # Debug output
         return jsonify({'error': f'Error processing request: {str(e)}'}), 500
+
+
+@app.route('/api/create-3d-environment', methods=['POST'])
+def create_3d_environment():
+    """Create a 3D environment from floor plan and products."""
+    try:
+        data = request.get_json()
+        floor_plan_path = data.get('floor_plan_path')
+        products = data.get('products', [])
+        style = data.get('style', 'modern')
+        
+        if not floor_plan_path:
+            return jsonify({'error': 'Floor plan path is required'}), 400
+        
+        # Validate floor plan file exists
+        if not os.path.exists(floor_plan_path):
+            return jsonify({'error': 'Floor plan file not found'}), 404
+        
+        from three_d_module import create_3d_room
+        
+        # Create 3D environment
+        result = create_3d_room(
+            floor_plan_path=floor_plan_path,
+            products=products,
+            style=style,
+            base_room_html='Room.html'
+        )
+        
+        return jsonify({
+            'success': True,
+            'environment_id': result['id'],
+            'environment_url': result['url']
+        })
+        
+    except Exception as e:
+        import traceback
+        error_details = traceback.format_exc()
+        print(f"Error creating 3D environment: {error_details}")
+        return jsonify({'error': f'Error creating 3D environment: {str(e)}'}), 500
+
+
+@app.route('/api/3d-environment/<environment_id>', methods=['GET'])
+def get_3d_environment(environment_id):
+    """Get 3D environment metadata."""
+    try:
+        from three_d_module import load_environment_data
+        environment_data = load_environment_data(environment_id)
+        return jsonify({
+            'success': True,
+            'environment': environment_data
+        })
+    except FileNotFoundError:
+        return jsonify({'error': 'Environment not found'}), 404
+    except Exception as e:
+        return jsonify({'error': f'Error loading environment: {str(e)}'}), 500
+
+
+@app.route('/static/uploads/<filename>')
+def serve_upload(filename):
+    """Serve uploaded files from the uploads directory."""
+    from flask import send_from_directory
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 
 if __name__ == '__main__':

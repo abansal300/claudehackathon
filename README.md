@@ -1,287 +1,407 @@
-# 🌱 EcoDesign AI - Sustainable Interior Design Assistant
+# betterSpace 🏠🌱
 
-**Building Tomorrow: AI Solutions for a Resilient World**
+> **AI-Powered Sustainable Interior Design Platform**
 
-An AI-powered sustainable interior design assistant that analyzes floor plans and room photos to provide personalized, eco-friendly design recommendations using Claude AI's vision capabilities.
+betterSpace is an intelligent interior design assistant that uses Claude AI to analyze your living space and provide personalized, sustainable design recommendations. Visualize your eco-friendly design in an interactive 3D environment before making any purchases.
 
 ## 🎯 Problem We're Solving
 
-Interior design is a $150+ billion industry, but traditional design services are expensive, inaccessible, and often prioritize aesthetics over sustainability. Many homeowners want to make eco-friendly choices but lack the expertise to:
-- Identify sustainable furniture and materials
-- Optimize space for energy efficiency
-- Choose low-impact design solutions that align with their budget
-- Understand the environmental impact of their design choices
+Every year, millions of tons of furniture end up in landfills because people make poor design choices - buying furniture that doesn't fit, doesn't match their style, or doesn't work for their space. This creates massive environmental waste and financial loss. betterSpace uses AI to help users make informed, sustainable design decisions from the start, reducing waste and carbon footprint while creating beautiful, functional spaces.
 
-## 💡 Our Solution
+## ✨ Solution Overview
 
-EcoDesign AI leverages Claude AI's advanced vision capabilities to analyze uploaded floor plans and room photos, then provides comprehensive sustainable interior design recommendations including:
+betterSpace combines Claude AI's vision capabilities with interactive 3D visualization to:
 
-- **Eco-friendly furniture suggestions** (reclaimed wood, bamboo, recycled materials)
-- **Sustainable material recommendations** (low-VOC paints, renewable flooring)
-- **Energy-efficient lighting solutions** (LED optimization, natural light enhancement)
-- **Layout optimization** for better space utilization and energy flow
-- **Budget-conscious sustainable options** with DIY alternatives
-- **Environmental impact assessments** (carbon footprint reduction, energy savings)
+- **Analyze** your room photos and floor plans using Claude AI
+- **Recommend** personalized, sustainable furniture and design solutions
+- **Visualize** your design in an interactive 3D environment
+- **Plan** your space by dragging and arranging furniture before purchasing
 
-## 🚀 Features
+## 🚀 Key Features
 
-- 📸 **Image Analysis**: Upload floor plans and multiple room photos
-- 🎨 **Personalized Recommendations**: Customized based on budget, style preferences, and priorities
-- 🌍 **Sustainability Focus**: Every recommendation prioritizes environmental impact
-- 💰 **Budget Options**: Solutions for every price range
-- 📊 **Comprehensive Reports**: Detailed analysis with actionable next steps
-- 🎯 **Multi-Style Support**: Works with modern, minimalist, rustic, industrial, and more
+### 🤖 Claude AI Integration
+- **Image Analysis**: Claude AI analyzes room photos to understand current layout, furniture, lighting, and space usage
+- **Intelligent Recommendations**: Generates personalized design recommendations based on budget, style preferences, and sustainability priorities
+- **Product Extraction**: Automatically parses recommended products from Claude's analysis for 3D placement
+
+### 🏗️ 3D Visualization
+- **Interactive 3D Rooms**: Automatically generates 3D environments from floor plans
+- **Smart Furniture Placement**: AI places recommended furniture based on Claude's suggestions
+- **Drag & Drop**: Intuitively move, rotate, and arrange furniture in real-time
+- **Multiple Views**: Switch between outside orbit view and first-person walkthrough
+
+### 🌱 Sustainability Focus
+- **Eco-Friendly Recommendations**: Prioritizes sustainable materials (bamboo, reclaimed wood, recycled fabrics)
+- **Energy Efficiency**: Suggests LED lighting and natural light optimization
+- **Waste Reduction**: Helps users make informed choices to avoid furniture waste
+- **Carbon Footprint**: Every recommendation considers environmental impact
 
 ## 🛠️ Tech Stack
 
-- **Backend**: Python 3.8+, Flask
-- **AI/ML**: Anthropic Claude API (Claude 3.5 Sonnet with vision capabilities)
-- **Frontend**: HTML5, CSS3, JavaScript (Vanilla)
-- **Image Processing**: Pillow (PIL)
-- **Environment Management**: python-dotenv
+### Backend
+- **Python 3.8+**
+- **Flask** - Web framework for API endpoints
+- **Anthropic Claude API** (`claude-3-haiku-20240307`) - AI-powered image analysis and recommendations
+- **Pillow (PIL)** - Image processing
+- **python-dotenv** - Environment variable management
+- **Werkzeug** - File upload handling
 
-## 📦 Installation & Setup
+### Frontend
+- **HTML5/CSS3** - Modern, responsive UI with green accent theme
+- **JavaScript (ES6+)** - Interactive functionality and API integration
+- **Three.js** - 3D graphics and rendering
+- **Canvas API** - Floor plan image processing
+
+### 3D Environment
+- **Three.js** - 3D scene rendering
+- **Raycasting** - Interactive furniture selection and movement
+- **Custom Shaders** - Realistic materials and lighting
+
+## 📋 Installation & Setup
 
 ### Prerequisites
-
 - Python 3.8 or higher
-- Anthropic API key ([Get one here](https://console.anthropic.com))
+- pip (Python package manager)
+- Node.js (for local development server, optional)
+- Anthropic API key ([Get one here](https://console.anthropic.com/))
 
 ### Step 1: Clone the Repository
-
 ```bash
 git clone <your-repo-url>
 cd claudehackathon
 ```
 
-### Step 2: Install Dependencies
-
+### Step 2: Set Up Python Environment
 ```bash
+# Create virtual environment (recommended)
+python -m venv venv
+
+# Activate virtual environment
+# On macOS/Linux:
+source venv/bin/activate
+# On Windows:
+venv\Scripts\activate
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
 ### Step 3: Configure Environment Variables
-
-1. Copy the example environment file:
-   ```bash
-   cp env.example .env
-   ```
-
-2. Edit `.env` and add your Anthropic API key:
-   ```
-   ANTHROPIC_API_KEY=sk-ant-your-api-key-here
-   ```
-
-### Step 4: Test Your API Key (Recommended)
-
-Before running the full application, test that your API key works:
-
+Create a `.env` file in the root directory:
 ```bash
-python test_api_key.py
+cp env.example .env
 ```
 
-This will verify your API key is configured correctly and can make API calls.
+Edit `.env` and add your Anthropic API key:
+```
+ANTHROPIC_API_KEY=sk-ant-your-api-key-here
+PORT=5000
+```
 
-### Step 5: Run the Application
-
+### Step 4: Run the Application
 ```bash
+# Start Flask server
 python app.py
+
+# Or specify a custom port
+python app.py 5000
 ```
 
-The application will start on `http://localhost:5000`
+The application will be available at `http://localhost:5000`
 
-**Note:** You can also test your API key via the web interface by visiting `http://localhost:5000/api/test` after starting the server.
+### Step 5: Open in Browser
+Navigate to `http://localhost:5000` in your web browser.
 
 ## 📖 Usage Guide
 
-1. **Upload Your Space**:
-   - Upload a single floor plan image (PNG, JPG, JPEG, GIF, or WEBP)
-   - Upload 1-5 photos of your rooms
+### 1. Upload Floor Plan
+- Click the **"Floor Plan"** upload card
+- Select a floor plan image (PNG, JPG, JPEG, GIF, or WEBP)
+- Wait for "Uploaded" status confirmation
 
-2. **Set Preferences**:
-   - Choose your budget range (Low, Medium, High)
-   - Select your preferred style (Modern, Minimalist, Rustic, etc.)
-   - Specify priorities (e.g., sustainability, functionality, aesthetics)
+### 2. Upload Room Photos
+- Click the **"Room Photos"** upload card
+- Select 1-5 room photos showing your current space
+- Multiple photos help Claude AI get a complete understanding
 
-3. **Get Recommendations**:
-   - Click "Get Sustainable Design Recommendations"
-   - Wait for Claude AI to analyze your images (typically 30-60 seconds)
-   - Review comprehensive recommendations with actionable steps
+### 3. Set Design Preferences (Optional)
+After uploading, specify:
+- **Budget**: Low / Medium / High
+- **Style**: Modern / Minimalist / Traditional / Eclectic / etc.
+- **Priorities**: Sustainability / Cost / Aesthetics / Functionality
 
-4. **Review & Implement**:
-   - Read through the detailed analysis
-   - Follow prioritized next steps
-   - Save recommendations for reference
+### 4. Get Recommendations
+- Click **"Get Sustainable Design Recommendations"**
+- Claude AI analyzes your photos and generates:
+  - Room analysis
+  - Design problems to fix
+  - Sustainable recommendations
+  - Detailed product list with dimensions
 
-## 🎨 How We Used Claude API
+### 5. View Recommended Products
+- Scroll to see the **Product Grid** with recommended eco-friendly items
+- Each product shows category, name, and key details
 
-We leverage Claude API's vision capabilities in several key ways:
+### 6. Generate 3D Environment
+- Click **"Generate 3D Environment"** button
+- Wait for 3D room to load (based on your floor plan)
+- Recommended furniture is automatically placed in the 3D scene
 
-1. **Image Analysis**: Claude analyzes uploaded floor plans to understand:
-   - Room dimensions and layout
-   - Current furniture placement
-   - Window and door positions
-   - Lighting conditions
+### 7. Interact with 3D Environment
+- **Left-click + drag** (empty space): Rotate camera orbit
+- **Left-click + drag** (furniture): Move furniture around
+- **Mouse wheel**: Zoom in/out
+- **Right-click + drag**: Alternative camera orbit
+- **Click furniture**: Select for rotation or deletion
 
-2. **Visual Understanding**: Room photos are analyzed for:
-   - Existing furniture and decor
-   - Color schemes and materials
-   - Lighting quality
-   - Space utilization patterns
+### 8. First-Person Mode
+- Click **"👁️ Inside View"** button to enter first-person mode
+- Use **WASD** keys to walk around
+- **Left-click + drag** to look around
+- Toggle back to outside view anytime
 
-3. **Contextual Recommendations**: Claude combines visual analysis with user preferences (budget, style, priorities) to generate:
-   - Specific furniture recommendations
-   - Material suggestions with sustainability ratings
-   - Layout optimization advice
-   - Budget-friendly alternatives
+## 🤖 How We Used Claude API
 
-4. **Natural Language Generation**: Claude formats recommendations in a clear, actionable format with:
-   - Structured sections (Room Analysis, Recommendations, Next Steps)
-   - Bullet points and formatting
-   - Technical explanations made accessible
+### Image Analysis
+Claude AI's vision capabilities analyze uploaded room photos to:
+- Identify current furniture and layout
+- Detect lighting issues
+- Assess space utilization
+- Recognize design problems
 
-**Claude API Model Used**: `claude-3-haiku-20240307`
+### Intelligent Recommendations
+Claude generates comprehensive design recommendations including:
+- **Room Analysis**: Detailed description of current state
+- **Problem Identification**: Specific issues to address
+- **Sustainable Solutions**: Eco-friendly alternatives
+- **Product Recommendations**: Structured list with:
+  - Category (Furniture, Lighting, Plants, Decor)
+  - Name and description
+  - Dimensions (for 3D placement)
+  - Material information
+  - Placement suggestions
+  - Color/style details
 
-**Note**: The model is automatically selected based on what your API key has access to. If you have access to newer models like `claude-3-5-sonnet-20240620`, you can update the model name in `app.py` for better results.
+### Structured Output Parsing
+Our backend parses Claude's natural language responses into structured JSON for:
+- Product extraction and categorization
+- Automatic 3D furniture placement
+- Product grid display
+- Metadata for furniture rendering
 
-**Key API Features**:
-- Vision/image understanding
-- System prompts for sustainability focus
-- Extended context (4096 tokens) for detailed responses
-- Base64 image encoding for direct image analysis
+### Prompt Engineering
+We designed specialized prompts to ensure Claude provides:
+- Detailed, actionable recommendations
+- Structured product lists in specific format
+- Sustainability-focused suggestions
+- Practical placement guidance for 3D visualization
 
 ## 🏗️ Project Structure
 
 ```
 claudehackathon/
-├── app.py                 # Flask backend application
+├── app.py                      # Flask backend server
+├── three_d_module.py           # 3D environment generation logic
+├── main.py                     # Test/utility script
+├── Room.html                   # Base 3D environment template
+├── requirements.txt            # Python dependencies
+├── .env                        # Environment variables (create from env.example)
 ├── templates/
-│   └── index.html        # Frontend HTML
+│   └── index.html             # Main web interface
 ├── static/
-│   ├── style.css         # Styling
-│   └── script.js        # Frontend JavaScript
-├── uploads/              # Temporary image storage (auto-created)
-├── requirements.txt      # Python dependencies
-├── env.example          # Environment variable template
-├── .gitignore          # Git ignore rules
-└── README.md           # This file
+│   ├── style.css              # Styling
+│   ├── script.js              # Frontend JavaScript
+│   ├── uploads/               # User-uploaded images
+│   └── 3d-environments/       # Generated 3D environment HTML files
+├── uploads/                    # Temporary file storage
+└── README.md                   # This file
 ```
 
 ## 🎯 Challenges & Solutions
 
-### Challenge 1: Image Processing and Base64 Encoding
-**Problem**: Need to convert uploaded images to base64 format for Claude API while handling multiple files.
+### Challenge 1: Parsing Unstructured AI Responses
+**Problem**: Claude returns natural language recommendations, but we needed structured product data for 3D placement.
 
-**Solution**: Implemented a robust file handling system using Flask's file uploads, Pillow for image validation, and base64 encoding. Files are temporarily stored, processed, then cleaned up after API calls.
+**Solution**: 
+- Designed specific prompt format requirements
+- Built robust parsing function (`parse_products_from_recommendations`) that handles multiple formats
+- Implemented fallback parsing strategies for edge cases
+- Added validation and error handling
 
-### Challenge 2: Multi-Image Analysis
-**Problem**: Claude API needs all images in a single request with proper formatting.
+### Challenge 2: 3D Environment Integration
+**Problem**: Passing product data from Flask backend to Three.js frontend reliably.
 
-**Solution**: Structured the API call to include floor plan as primary context, then interleave room photos with descriptive text. This allows Claude to understand the full context of the space.
+**Solution**:
+- Injected initialization data directly into generated HTML as JavaScript objects
+- Used window global variables for data transfer
+- Implemented retry logic in 3D environment for reliable product loading
+- Added comprehensive console logging for debugging
 
-### Challenge 3: Sustainability-Focused Recommendations
-**Problem**: Ensuring Claude always prioritizes eco-friendly options regardless of style or budget.
+### Challenge 3: Interactive 3D Controls
+**Problem**: Balancing camera controls with furniture manipulation in the same interface.
 
-**Solution**: Developed comprehensive system prompts that emphasize sustainability first, with specific guidelines on materials, energy efficiency, and environmental impact. This ensures all recommendations align with our mission.
+**Solution**:
+- Implemented priority system: furniture selection > camera rotation
+- Used raycasting to detect furniture hover/selection
+- Added visual feedback (cursor changes) for user guidance
+- Separate controls for outside orbit view vs first-person mode
 
-### Challenge 4: User Experience
-**Problem**: API calls can take 30-60 seconds, which can feel slow to users.
+### Challenge 4: Sustainability Focus in Recommendations
+**Problem**: Ensuring Claude consistently prioritizes eco-friendly solutions.
 
-**Solution**: Implemented clear loading states, progress indicators, and user feedback. Also added image previews so users can verify their uploads before submission.
+**Solution**:
+- Designed comprehensive system prompts emphasizing sustainability
+- Included specific examples of sustainable materials in prompts
+- Structured prompts to explicitly request eco-friendly alternatives
+- Added validation to check recommendation quality
 
-## 🚀 Future Plans
+## 🔮 Future Plans
 
-### Short-Term Enhancements
-- [ ] **Streaming Responses**: Implement response streaming for real-time feedback
-- [ ] **Image Annotation**: Allow users to highlight specific areas for detailed analysis
-- [ ] **Recommendation Export**: PDF generation for design plans
-- [ ] **3D Visualization**: Integration with 3D modeling tools
+### Short Term
+- **Product Marketplace Integration**: Link recommendations to actual sustainable furniture retailers
+- **Budget Calculator**: Real-time cost estimation for recommendations
+- **Save/Load Designs**: Allow users to save and revisit designs
+- **Social Sharing**: Share 3D designs with friends/family
 
-### Long-Term Vision
-- [ ] **Cost Calculator**: Estimate total project costs for recommendations
-- [ ] **Sustainability Score**: Quantify environmental impact of design choices
-- [ ] **Product Database**: Integration with eco-friendly furniture retailers
-- [ ] **Before/After Gallery**: Save and compare multiple design iterations
-- [ ] **Community Features**: Share designs and get community feedback
-- [ ] **Mobile App**: Native mobile experience for on-the-go design consulting
+### Medium Term
+- **AR Preview**: Use device camera to overlay 3D furniture in real room
+- **Material Carbon Footprint**: Show environmental impact metrics for each product
+- **Style Transfer**: Generate realistic renders with different materials/colors
+- **Multi-Room Support**: Design entire homes, not just single rooms
 
-## 🌍 Impact Potential
-
-- **Accessibility**: Makes professional design advice available to everyone, not just those who can afford designers
-- **Sustainability**: Every recommendation reduces carbon footprint and promotes circular economy
-- **Education**: Helps users learn about sustainable materials and practices
-- **Scalability**: Can serve millions of users without proportional resource consumption
-- **Local Economy**: Encourages local sourcing and small business support
+### Long Term
+- **Community Marketplace**: Users can share and rate sustainable designs
+- **AI Interior Designer Chat**: Conversational interface for design advice
+- **Integration with Home Improvement Stores**: Direct purchase integration
+- **Sustainability Impact Tracking**: Track waste reduction over time
+- **Machine Learning**: Learn from user preferences to improve recommendations
 
 ## 👥 Team Members & Contributions
 
-- **Your Name** - Full-stack development, Claude API integration, UI/UX design
-- [Add team members and their contributions]
+**[Your Name]** - Project Lead & Full-Stack Developer
+- Backend API development and Claude AI integration
+- 3D environment generation and integration
+- Product parsing and data structure design
+- Frontend UI/UX design
 
-## 📝 License
+**[Team Member 2]** - [Role]
+- [Specific contributions]
 
-MIT License - Feel free to use this project for your own purposes!
+*Add all team members and their specific contributions*
+
+## 🌟 Impact Potential
+
+### Environmental Impact
+- **Waste Reduction**: Helps users make informed choices, reducing furniture waste
+- **Carbon Footprint**: Promotes sustainable materials and local sourcing
+- **Energy Efficiency**: Recommends LED lighting and natural light optimization
+- **Circular Economy**: Encourages upcycled and recycled furniture
+
+### Social Impact
+- **Accessibility**: Makes professional design advice accessible to everyone
+- **Education**: Teaches sustainable design principles
+- **Cost Savings**: Helps users avoid expensive mistakes
+- **Time Efficiency**: Quick visualization saves weeks of planning
+
+### Scalability
+- Can serve millions of users with cloud infrastructure
+- API-first design allows mobile app development
+- Plugin architecture for retailer integrations
+- Potential B2B applications for interior designers and real estate
+
+## 📝 API Documentation
+
+### POST `/api/analyze`
+Analyzes room photos and generates design recommendations.
+
+**Request:**
+- Content-Type: `multipart/form-data`
+- Fields:
+  - `floor_plan`: Image file (required)
+  - `room_photos`: Image file(s) (1-5, required)
+  - `budget`: String (optional)
+  - `style`: String (optional)
+  - `priorities`: String (optional)
+
+**Response:**
+```json
+{
+  "success": true,
+  "recommendations": "Detailed text recommendations...",
+  "floor_plan_path": "/path/to/floorplan.png",
+  "products": [
+    {
+      "category": "Furniture",
+      "name": "Bamboo Coffee Table",
+      "dimensions": "48\" x 24\" x 18\"",
+      "material": "Reclaimed bamboo",
+      "placement": "Center of room",
+      "color_style": "Medium brown"
+    }
+  ],
+  "style": "modern",
+  "budget": "medium"
+}
+```
+
+### POST `/api/create-3d-environment`
+Generates a customized 3D environment with pre-placed furniture.
+
+**Request:**
+```json
+{
+  "floor_plan_path": "/path/to/floorplan.png",
+  "products": [...],
+  "style": "modern",
+  "budget": "medium"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "environment_id": "uuid-here",
+  "environment_url": "/static/3d-environments/uuid-here.html"
+}
+```
+
+## 🔒 Privacy & Ethics
+
+- **Data Handling**: All uploaded images are temporarily stored and automatically deleted after analysis
+- **API Keys**: Securely stored in environment variables, never exposed to frontend
+- **User Privacy**: No user data is stored or shared
+- **Responsible AI**: Claude API is used ethically for design assistance only
+- **Bias Mitigation**: Recommendations consider diverse styles and budgets
+
+## 🐛 Known Issues & Limitations
+
+- Floor plan analysis is basic (uses image processing, not advanced AI)
+- 3D furniture models are simple geometric shapes (not photorealistic)
+- Product recommendations don't link to actual retailers yet
+- No user accounts or saved designs
+- Limited to single room design currently
+
+## 📄 License
+
+[Specify your license - MIT, Apache, etc.]
 
 ## 🙏 Acknowledgments
 
-- **Anthropic** for providing the Claude API and hackathon resources
-- **Claude Builders Club** for organizing this event
-- **Sustainabytes, DTI, ENT** for partnership and support
-- All mentors and judges for their feedback
+- **Anthropic** for Claude API and vision capabilities
+- **Three.js** community for amazing 3D web graphics library
+- **Flask** for lightweight, flexible web framework
+- All open-source contributors whose libraries made this possible
 
-## 🔧 Troubleshooting
+## 📧 Contact & Links
 
-### "Invalid API Key" Error
-
-If you're getting an "invalid API key" error even though your key is valid, try these steps:
-
-1. **Run the test script**:
-   ```bash
-   python test_api_key.py
-   ```
-   This will help diagnose the exact issue.
-
-2. **Check your .env file**:
-   - Make sure it's named exactly `.env` (with the dot)
-   - Ensure there are no quotes around the API key: `ANTHROPIC_API_KEY=sk-ant-your-key-here` (not `ANTHROPIC_API_KEY="sk-ant-your-key-here"`)
-   - Remove any extra spaces before or after the key
-   - Make sure the file is in the same directory as `app.py`
-
-3. **Verify API key format**:
-   - Anthropic API keys should start with `sk-ant-`
-   - Check your key at https://console.anthropic.com
-   - Try regenerating a new API key if needed
-
-4. **Check API key status**:
-   - Log into https://console.anthropic.com
-   - Verify your API key is active and not expired
-   - Check if you have sufficient credits/quota
-
-5. **Test via web endpoint**:
-   - Start the server: `python app.py`
-   - Visit: `http://localhost:5000/api/test`
-   - This will show detailed error messages
-
-6. **Environment variable issues**:
-   - Make sure you're running the app from the correct directory
-   - Try loading the .env file explicitly: `python -c "from dotenv import load_dotenv; load_dotenv(); import os; print(os.getenv('ANTHROPIC_API_KEY'))"`
-
-### Other Common Issues
-
-- **Port already in use**: Use a different port: `python app.py 8080`
-- **Image upload fails**: Check file size (max 16MB) and format (PNG, JPG, JPEG, GIF, WEBP)
-- **Slow responses**: Image analysis can take 30-60 seconds depending on image size
-
-## 📞 Contact & Questions
-
-For questions or support, please reach out through:
-- GitHub Issues
-- Email: [your-email]
-- Devpost: [your-devpost-profile]
+- **GitHub Repository**: [Your repo URL]
+- **Demo Video**: [YouTube/Vimeo link]
+- **Devpost Submission**: [Devpost link]
+- **Email**: [Your email]
 
 ---
 
-**Built with ❤️ for a more sustainable future**
+**Built with ❤️ for a more sustainable future** 🌱
 
-*This project was created for the "Building Tomorrow: AI Solutions for a Resilient World" hackathon on November 15, 2024*
-
+*Making beautiful, sustainable interior design accessible to everyone.*

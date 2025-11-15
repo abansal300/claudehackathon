@@ -1,0 +1,3400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Room Designer - Floor Plan Parser</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- FBXLoader - using unpkg for better compatibility -->
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/libs/inflate.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f172a;
+            color: white;
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(15, 23, 42, 0.95) 100%);
+            padding: 20px 30px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(90deg, #10b981, #3b82f6, #8b5cf6) 1;
+            z-index: 100;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+            margin-right: auto;
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        button:hover::before {
+            left: 100%;
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-green:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.5);
+        }
+
+        .btn-purple {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        .btn-purple:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.5);
+        }
+
+        .btn-blue {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+
+        .btn-blue:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.5);
+        }
+
+        button:disabled {
+            background: #374151;
+            cursor: not-allowed;
+            opacity: 0.5;
+            box-shadow: none;
+        }
+
+        .sidebar {
+            position: absolute;
+            left: 20px;
+            top: 100px;
+            width: 320px;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.95) 100%);
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            max-height: calc(100vh - 140px);
+            overflow-y: auto;
+            z-index: 100;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+        
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 4px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #10b981, #3b82f6);
+            border-radius: 4px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #059669, #2563eb);
+        }
+
+        .sidebar h2 {
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            color: #10b981;
+            font-weight: 700;
+        }
+
+        .info-section {
+            background: rgba(16, 185, 129, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #10b981;
+        }
+
+        .furniture-item {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .furniture-item:hover {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.08) 100%);
+            border-color: rgba(16, 185, 129, 0.6);
+            transform: translateX(4px);
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .furniture-item.selected {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(59, 130, 246, 0.15) 100%);
+            border-color: #3b82f6;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .controls {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        .control-btn {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            font-size: 13px;
+            line-height: 1.8;
+            color: #94a3b8;
+        }
+
+        .instructions strong {
+            color: #10b981;
+        }
+
+        .status {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            padding: 16px 35px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 15px;
+            display: none;
+            z-index: 100;
+            box-shadow: 0 6px 24px rgba(16, 185, 129, 0.5), 0 0 20px rgba(16, 185, 129, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .status.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { 
+                opacity: 0; 
+                transform: translateX(-50%) translateY(20px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateX(-50%) translateY(0); 
+            }
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.95) 100%);
+            padding: 40px;
+            border-radius: 24px;
+            max-width: 650px;
+            width: 90%;
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 40px rgba(16, 185, 129, 0.2);
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-header {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-description {
+            color: #94a3b8;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(148, 163, 184, 0.4);
+            border-radius: 20px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin: 20px 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .upload-area:hover::before {
+            left: 100%;
+        }
+
+        .upload-area:hover {
+            border-color: #10b981;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.03) 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.2);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+        }
+
+        .preview-container {
+            margin: 20px 0;
+            display: none;
+        }
+
+        .preview-img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .canvas-preview {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-top: 15px;
+            border: 2px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        .processing {
+            text-align: center;
+            padding: 20px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            margin: 15px 0;
+        }
+
+        .spinner {
+            border: 3px solid rgba(59, 130, 246, 0.3);
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 50;
+        }
+
+        .empty-icon {
+            font-size: 120px;
+            margin-bottom: 25px;
+            opacity: 0.2;
+        }
+
+        .empty-state h2 {
+            font-size: 36px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+            font-weight: 700;
+        }
+
+        .empty-state p {
+            color: #475569;
+            font-size: 18px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.5);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🏗️ 3D Room Designer</h1>
+        <button class="btn-green" onclick="openFloorPlanModal()">📐 Upload Floor Plan</button>
+        <button class="btn-purple" id="uploadRoomBtn" onclick="openRoomPhotoModal()" disabled>🪑 Add Furniture</button>
+        <button class="btn-blue" id="viewToggleBtn" onclick="toggleView()" style="display: none;">🔭 Outside View</button>
+        <button class="btn-blue" onclick="openMetadataModal()" style="font-size: 12px; padding: 8px 16px;">⚙️ Generate from Metadata</button>
+        <button class="btn-blue" onclick="openApiKeyModal()" style="font-size: 12px; padding: 8px 16px;">🔑 API Key</button>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>Floor Plan Info</h2>
+        <div id="floorPlanInfo" style="display: none;">
+            <div class="info-section">
+                <div class="info-label">Rooms Detected</div>
+                <div class="info-value" id="roomCount">0</div>
+            </div>
+            <div class="info-section">
+                <div class="info-label">Walls Detected</div>
+                <div class="info-value" id="wallCount">0</div>
+            </div>
+            <div class="info-section">
+                <div class="info-label">Total Area</div>
+                <div class="info-value" id="totalArea">0 m²</div>
+            </div>
+        </div>
+
+        <h2 style="margin-top: 20px;">Furniture</h2>
+        <div id="furnitureList">
+            <div style="text-align: center; color: #475569; padding: 20px; font-size: 14px;">
+                No furniture yet.<br>Add furniture after creating a room!
+            </div>
+        </div>
+
+        <div class="controls" id="selectedControls" style="display: none;">
+            <h2>Selected Item</h2>
+            <button class="control-btn btn-blue" onclick="rotateSelected()">🔄 Rotate 90°</button>
+            <button class="control-btn" onclick="deleteSelected()" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white;">🗑️ Delete</button>
+        </div>
+
+        <div class="instructions">
+            <strong>Controls</strong><br>
+            • Upload floor plan image<br>
+            • Walls are auto-detected<br>
+            • <strong>Outside:</strong> Left-click + drag to orbit camera<br>
+            • <strong>Outside:</strong> Mouse wheel to zoom in/out<br>
+            • <strong>Outside:</strong> Left-click furniture and drag to move<br>
+            • <strong>Inside:</strong> WASD to walk<br>
+            • <strong>Inside:</strong> Left-click + drag to look around
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state">
+        <div class="empty-icon">🏗️</div>
+        <h2>Upload a Floor Plan</h2>
+        <p>Your floor plan will be converted into a 3D environment</p>
+    </div>
+
+    <!-- Status Message -->
+    <div class="status" id="statusMsg"></div>
+
+    <!-- Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Floor Plan Modal -->
+    <div class="modal" id="floorPlanModal">
+        <div class="modal-content">
+            <div class="modal-header">Upload Floor Plan</div>
+            <p class="modal-description">
+                Upload a floor plan image (black walls on white background work best). 
+                The system will detect walls, rooms, and openings automatically.
+            </p>
+            <label class="upload-area" id="floorPlanUploadArea">
+                <input type="file" accept="image/*" id="floorPlanInput" style="display: none;" onchange="handleFloorPlanUpload(event)">
+                <div class="upload-icon">📐</div>
+                <div style="font-size: 18px; margin-bottom: 8px; font-weight: 600;">Click to upload floor plan</div>
+                <div style="font-size: 13px; color: #64748b;">JPG, PNG recommended • Black walls on white background</div>
+            </label>
+            <div class="preview-container" id="floorPlanPreviewContainer">
+                <img id="floorPlanPreview" class="preview-img">
+                <div id="processingIndicator" style="display: none;" class="processing">
+                    <div class="spinner"></div>
+                    <div style="color: #3b82f6; font-weight: 600;">Analyzing floor plan...</div>
+                    <div style="font-size: 12px; color: #64748b; margin-top: 5px;">Detecting walls and rooms</div>
+                </div>
+                <canvas id="analysisCanvas" class="canvas-preview" style="display: none;"></canvas>
+            </div>
+            <div class="modal-buttons">
+                <button onclick="closeFloorPlanModal()" style="background: #374151; color: white;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Photo Modal -->
+    <div class="modal" id="roomPhotoModal">
+        <div class="modal-content">
+            <div class="modal-header">Add Furniture from Room Photo</div>
+            <p class="modal-description">
+                Upload a photo of a sofa or chair and Gemini AI will analyze it and create a custom 3D model.
+            </p>
+            <label class="upload-area" id="roomPhotoUploadArea">
+                <input type="file" accept="image/*" id="roomPhotoInput" style="display: none;" onchange="handleRoomPhotoUpload(event)">
+                <div class="upload-icon">📸</div>
+                <div style="font-size: 18px; margin-bottom: 8px; font-weight: 600;">Click to upload room photo</div>
+                <div style="font-size: 13px; color: #64748b;">JPG, PNG recommended</div>
+            </label>
+            <div class="preview-container" id="roomPhotoPreviewContainer">
+                <img id="roomPhotoPreview" class="preview-img">
+                <div id="roomProcessingIndicator" style="display: none;" class="processing">
+                    <div class="spinner"></div>
+                    <div style="color: #3b82f6; font-weight: 600;">Analyzing room photo with Gemini AI...</div>
+                    <div style="font-size: 12px; color: #64748b; margin-top: 5px;">Detecting furniture and creating detailed 3D models</div>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button onclick="closeRoomPhotoModal()" style="background: #374151; color: white;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Metadata Generator Modal -->
+    <div class="modal" id="metadataModal">
+        <div class="modal-content">
+            <div class="modal-header">Generate Object from Metadata</div>
+            <p class="modal-description">
+                Paste or edit JSON metadata to generate a custom 3D furniture object. Use the templates below or create your own.
+                <br><small style="color: #10b981;">✨ <strong>Tip:</strong> Upload a photo via "🪑 Add Furniture" and Gemini AI will automatically edit the metadata to match the image!</small>
+            </p>
+            <div style="margin: 15px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button onclick="loadMetadataTemplate('sofa')" style="background: #8b5cf6; color: white; padding: 8px 16px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer;">Load Sofa Template</button>
+                <button onclick="loadMetadataTemplate('chair')" style="background: #8b5cf6; color: white; padding: 8px 16px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer;">Load Chair Template</button>
+                <button onclick="showMetadataGuide()" style="background: #10b981; color: white; padding: 8px 16px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer;">📖 Metadata Guide</button>
+            </div>
+            <textarea id="metadataInput" placeholder='Paste JSON metadata here...' 
+                      style="width: 100%; min-height: 300px; padding: 12px; border-radius: 8px; border: 2px solid rgba(148, 163, 184, 0.3); 
+                             background: rgba(15, 23, 42, 0.8); color: #e2e8f0; font-family: 'Courier New', monospace; font-size: 13px; 
+                             resize: vertical; margin: 10px 0;"></textarea>
+            <div style="margin: 15px 0; display: flex; gap: 10px; align-items: center;">
+                <label style="color: #94a3b8; font-size: 13px;">Position X:</label>
+                <input type="number" id="metadataX" value="0" step="0.1" 
+                       style="width: 80px; padding: 6px; border-radius: 6px; border: 2px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.8); color: white;">
+                <label style="color: #94a3b8; font-size: 13px; margin-left: 10px;">Z:</label>
+                <input type="number" id="metadataZ" value="-2.5" step="0.1" 
+                       style="width: 80px; padding: 6px; border-radius: 6px; border: 2px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.8); color: white;">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-purple" onclick="generateFromMetadata()">✨ Generate Object</button>
+                <button onclick="closeMetadataModal()" style="background: #374151; color: white;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Key Modal -->
+    <div class="modal" id="apiKeyModal">
+        <div class="modal-content">
+            <div class="modal-header">Gemini API Key</div>
+            <p class="modal-description">
+                Enter your Google Gemini API key to enable AI-powered furniture detection from room photos.
+            </p>
+            <div style="margin: 20px 0;">
+                <input type="password" id="apiKeyInput" placeholder="Enter your Gemini API key..." 
+                       style="width: 100%; padding: 12px; border-radius: 8px; border: 2px solid rgba(148, 163, 184, 0.3); 
+                              background: rgba(255, 255, 255, 0.05); color: white; font-size: 14px; font-family: monospace;">
+                <div style="font-size: 12px; color: #64748b; margin-top: 8px;">
+                    Your API key is stored locally and never sent to our servers.
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button onclick="saveApiKey()" class="btn-green">Save API Key</button>
+                <button onclick="closeApiKeyModal()" style="background: #374151; color: white;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // INITIALIZATION DATA (from URL params or script tag)
+        // ============================================================================
+        // Parse URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const INITIAL_FLOOR_PLAN_URL = urlParams.get('floorPlan') || 
+            (window.INITIAL_FLOOR_PLAN_URL || null);
+        const INITIAL_PRODUCTS_JSON = urlParams.get('products') || 
+            (window.INITIAL_PRODUCTS_JSON || null);
+
+        // ============================================================================
+        // GLOBAL STATE
+        // ============================================================================
+        let scene, camera, renderer;
+        let furnitureList = [];
+        let furnitureObjects = [];
+        let selectedObject = null;
+        let hasRoom = false;
+        let isInsideView = false;
+        let floorPlanData = null;
+        let geminiApiKey = localStorage.getItem('geminiApiKey') || 'AIzaSyCX60yM5vYyChhd5TtNsrl-2kC_qyDNVnc';
+
+        // Camera controls
+        let cameraDistance = 25;
+        let cameraAngleH = 45;
+        let cameraAngleV = 45;
+        let isRotatingCamera = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        // First person controls
+        let moveKeys = { w: false, a: false, s: false, d: false };
+        let yaw = 0;
+        let pitch = 0;
+        let isLooking = false;
+
+        // Drag and drop controls
+        let isDragging = false;
+        let draggedObject = null;
+        let dragOffset = new THREE.Vector3();
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        let floorPlane = null;
+
+        // ============================================================================
+        // FLOOR PLAN PARSER
+        // ============================================================================
+        function analyzeFloorPlan(img) {
+            const canvas = document.getElementById('analysisCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Set canvas size
+            const maxSize = 800;
+            const scale = Math.min(maxSize / img.width, maxSize / img.height);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+
+            // Draw image
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            // Get image data
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const pixels = imageData.data;
+
+            // Find walls (dark pixels)
+            const wallThreshold = 128; // Pixels darker than this are walls
+            const wallPixels = [];
+            
+            for (let y = 0; y < canvas.height; y++) {
+                for (let x = 0; x < canvas.width; x++) {
+                    const i = (y * canvas.width + x) * 4;
+                    const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+                    
+                    if (brightness < wallThreshold) {
+                        wallPixels.push({ x, y });
+                    }
+                }
+            }
+
+            // Filter out noise (isolated pixels)
+            const filteredWallPixels = filterNoise(wallPixels, canvas.width, canvas.height);
+
+            // Detect horizontal and vertical wall segments
+            const walls = detectWallSegments(filteredWallPixels, canvas.width, canvas.height);
+
+            // Draw detected walls on canvas for visualization
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 3;
+            walls.forEach(wall => {
+                ctx.beginPath();
+                ctx.moveTo(wall.x1, wall.y1);
+                ctx.lineTo(wall.x2, wall.y2);
+                ctx.stroke();
+            });
+
+            canvas.style.display = 'block';
+
+            return {
+                walls: walls,
+                width: canvas.width,
+                height: canvas.height,
+                scale: 0.05 // meters per pixel
+            };
+        }
+
+        function filterNoise(wallPixels, width, height) {
+            // Create a grid to mark wall pixels
+            const grid = Array(height).fill().map(() => Array(width).fill(false));
+            wallPixels.forEach(p => {
+                grid[p.y][p.x] = true;
+            });
+
+            // Filter out isolated pixels (pixels with fewer than 2 neighbors)
+            const filtered = [];
+            const minNeighbors = 2;
+            
+            for (const pixel of wallPixels) {
+                let neighbors = 0;
+                const { x, y } = pixel;
+                
+                // Check 8-connected neighbors
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        if (dx === 0 && dy === 0) continue;
+                        const nx = x + dx;
+                        const ny = y + dy;
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height && grid[ny][nx]) {
+                            neighbors++;
+                        }
+                    }
+                }
+                
+                // Keep pixel if it has enough neighbors
+                if (neighbors >= minNeighbors) {
+                    filtered.push(pixel);
+                }
+            }
+
+            return filtered;
+        }
+
+        function detectWallSegments(wallPixels, width, height) {
+            // Create a grid to mark wall pixels
+            const grid = Array(height).fill().map(() => Array(width).fill(false));
+            wallPixels.forEach(p => {
+                grid[p.y][p.x] = true;
+            });
+
+            const walls = [];
+            const minWallLength = Math.max(20, width * 0.02); // At least 2% of image width or 20px
+
+            // Detect horizontal walls
+            for (let y = 0; y < height; y++) {
+                let startX = null;
+                for (let x = 0; x < width; x++) {
+                    if (grid[y][x]) {
+                        if (startX === null) startX = x;
+                    } else {
+                        if (startX !== null && x - startX >= minWallLength) {
+                            walls.push({
+                                x1: startX,
+                                y1: y,
+                                x2: x - 1,
+                                y2: y,
+                                type: 'horizontal'
+                            });
+                        }
+                        startX = null;
+                    }
+                }
+                if (startX !== null && width - startX >= minWallLength) {
+                    walls.push({
+                        x1: startX,
+                        y1: y,
+                        x2: width - 1,
+                        y2: y,
+                        type: 'horizontal'
+                    });
+                }
+            }
+
+            // Detect vertical walls
+            for (let x = 0; x < width; x++) {
+                let startY = null;
+                for (let y = 0; y < height; y++) {
+                    if (grid[y][x]) {
+                        if (startY === null) startY = y;
+                    } else {
+                        if (startY !== null && y - startY >= minWallLength) {
+                            walls.push({
+                                x1: x,
+                                y1: startY,
+                                x2: x,
+                                y2: y - 1,
+                                type: 'vertical'
+                            });
+                        }
+                        startY = null;
+                    }
+                }
+                if (startY !== null && height - startY >= minWallLength) {
+                    walls.push({
+                        x1: x,
+                        y1: startY,
+                        x2: x,
+                        y2: height - 1,
+                        type: 'vertical'
+                    });
+                }
+            }
+
+            // Merge nearby walls
+            return mergeWalls(walls);
+        }
+
+        function mergeWalls(walls) {
+            const merged = [];
+            const used = new Set();
+
+            walls.forEach((wall, i) => {
+                if (used.has(i)) return;
+
+                let current = { ...wall };
+                used.add(i);
+
+                // Try to merge with other walls
+                let foundMerge = true;
+                while (foundMerge) {
+                    foundMerge = false;
+                    walls.forEach((other, j) => {
+                        if (used.has(j) || i === j) return;
+                        
+                        if (canMerge(current, other)) {
+                            current = mergeTwoWalls(current, other);
+                            used.add(j);
+                            foundMerge = true;
+                        }
+                    });
+                }
+
+                merged.push(current);
+            });
+
+            return merged;
+        }
+
+        function canMerge(wall1, wall2) {
+            if (wall1.type !== wall2.type) return false;
+
+            const threshold = 5; // pixels
+
+            if (wall1.type === 'horizontal') {
+                return Math.abs(wall1.y1 - wall2.y1) < threshold &&
+                       (Math.abs(wall1.x2 - wall2.x1) < threshold || 
+                        Math.abs(wall2.x2 - wall1.x1) < threshold);
+            } else {
+                return Math.abs(wall1.x1 - wall2.x1) < threshold &&
+                       (Math.abs(wall1.y2 - wall2.y1) < threshold || 
+                        Math.abs(wall2.y2 - wall1.y1) < threshold);
+            }
+        }
+
+        function mergeTwoWalls(wall1, wall2) {
+            if (wall1.type === 'horizontal') {
+                return {
+                    x1: Math.min(wall1.x1, wall2.x1),
+                    y1: Math.round((wall1.y1 + wall2.y1) / 2),
+                    x2: Math.max(wall1.x2, wall2.x2),
+                    y2: Math.round((wall1.y2 + wall2.y2) / 2),
+                    type: 'horizontal'
+                };
+            } else {
+                return {
+                    x1: Math.round((wall1.x1 + wall2.x1) / 2),
+                    y1: Math.min(wall1.y1, wall2.y1),
+                    x2: Math.round((wall1.x2 + wall2.x2) / 2),
+                    y2: Math.max(wall1.y2, wall2.y2),
+                    type: 'vertical'
+                };
+            }
+        }
+
+        // ============================================================================
+        // 3D ROOM CREATION FROM FLOOR PLAN
+        // ============================================================================
+        function create3DFromFloorPlan(floorPlan) {
+            // Remove old room
+            const toRemove = scene.children.filter(c => c.userData.isRoom);
+            toRemove.forEach(obj => scene.remove(obj));
+
+            const scale = floorPlan.scale;
+            const height = 3; // Wall height in meters
+            const wallThickness = 0.15;
+
+            // Center the floor plan
+            const centerX = floorPlan.width / 2;
+            const centerY = floorPlan.height / 2;
+
+            // Calculate bounds
+            const bounds = {
+                minX: Infinity,
+                maxX: -Infinity,
+                minZ: Infinity,
+                maxZ: -Infinity
+            };
+
+            floorPlan.walls.forEach(wall => {
+                const x1 = (wall.x1 - centerX) * scale;
+                const z1 = (wall.y1 - centerY) * scale;
+                const x2 = (wall.x2 - centerX) * scale;
+                const z2 = (wall.y2 - centerY) * scale;
+
+                bounds.minX = Math.min(bounds.minX, x1, x2);
+                bounds.maxX = Math.max(bounds.maxX, x1, x2);
+                bounds.minZ = Math.min(bounds.minZ, z1, z2);
+                bounds.maxZ = Math.max(bounds.maxZ, z1, z2);
+            });
+
+            // Create floor
+            const floorWidth = bounds.maxX - bounds.minX + 4;
+            const floorDepth = bounds.maxZ - bounds.minZ + 4;
+            
+            const floorGeometry = new THREE.PlaneGeometry(floorWidth, floorDepth);
+            const floorMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xdcc8aa,
+                roughness: 0.9,
+                metalness: 0.1
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0;
+            floor.receiveShadow = true;
+            floor.userData.isRoom = true;
+            floor.userData.isFloor = true;
+            scene.add(floor);
+
+            // Update floor plane for raycasting (drag and drop)
+            floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+            // Create walls from detected segments
+            const wallMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xe8e8e8,
+                roughness: 0.95
+            });
+
+            let wallCount = 0;
+            floorPlan.walls.forEach(wall => {
+                const x1 = (wall.x1 - centerX) * scale;
+                const z1 = (wall.y1 - centerY) * scale;
+                const x2 = (wall.x2 - centerX) * scale;
+                const z2 = (wall.y2 - centerY) * scale;
+
+                const length = Math.sqrt((x2 - x1) ** 2 + (z2 - z1) ** 2);
+                if (length < 0.5) return; // Skip very short walls
+
+                const wallGeometry = new THREE.BoxGeometry(
+                    wall.type === 'horizontal' ? length : wallThickness,
+                    height,
+                    wall.type === 'vertical' ? length : wallThickness
+                );
+
+                const wallMesh = new THREE.Mesh(wallGeometry, wallMaterial.clone());
+                wallMesh.position.set(
+                    (x1 + x2) / 2,
+                    height / 2,
+                    (z1 + z2) / 2
+                );
+                wallMesh.castShadow = true;
+                wallMesh.receiveShadow = true;
+                wallMesh.userData.isRoom = true;
+                wallMesh.userData.isWall = true;
+                scene.add(wallMesh);
+                wallCount++;
+            });
+
+            // Create ceiling
+            const ceilingGeometry = new THREE.PlaneGeometry(floorWidth, floorDepth);
+            const ceilingMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xffffff,
+                side: THREE.DoubleSide,
+                roughness: 0.95
+            });
+            const ceiling = new THREE.Mesh(ceilingGeometry, ceilingMaterial);
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.y = height;
+            ceiling.userData.isRoom = true;
+            ceiling.userData.isCeiling = true;
+            ceiling.visible = false;
+            scene.add(ceiling);
+
+            // Add some point lights for better lighting
+            const light1 = new THREE.PointLight(0xffffff, 0.6, 20);
+            light1.position.set(bounds.minX + floorWidth/4, height - 0.5, bounds.minZ + floorDepth/4);
+            light1.userData.isRoom = true;
+            scene.add(light1);
+
+            const light2 = new THREE.PointLight(0xffffff, 0.6, 20);
+            light2.position.set(bounds.maxX - floorWidth/4, height - 0.5, bounds.maxZ - floorDepth/4);
+            light2.userData.isRoom = true;
+            scene.add(light2);
+
+            // Update UI
+            document.getElementById('roomCount').textContent = '1'; // Simplified - could detect rooms
+            document.getElementById('wallCount').textContent = wallCount;
+            document.getElementById('totalArea').textContent = Math.round(floorWidth * floorDepth) + ' m²';
+            document.getElementById('floorPlanInfo').style.display = 'block';
+
+            hasRoom = true;
+            document.getElementById('uploadRoomBtn').disabled = false;
+            document.getElementById('viewToggleBtn').style.display = 'inline-block';
+            document.getElementById('emptyState').style.display = 'none';
+
+            // Reset camera
+            cameraDistance = Math.max(floorWidth, floorDepth) * 1.2;
+            updateCameraPosition();
+
+            showStatus(`Floor plan converted! ${wallCount} walls detected 🏗️`);
+        }
+
+        // ============================================================================
+        // INITIALIZATION
+        // ============================================================================
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0f1e);
+
+            camera = new THREE.PerspectiveCamera(
+                60,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            updateCameraPosition();
+
+            const container = document.getElementById('canvas-container');
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Initialize floor plane for drag and drop
+            floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(15, 20, 15);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.near = 0.5;
+            directionalLight.shadow.camera.far = 50;
+            directionalLight.shadow.camera.left = -30;
+            directionalLight.shadow.camera.right = 30;
+            directionalLight.shadow.camera.top = 30;
+            directionalLight.shadow.camera.bottom = -30;
+            scene.add(directionalLight);
+
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('mousedown', onMouseDown);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+            window.addEventListener('wheel', onWheel);
+            window.addEventListener('contextmenu', (e) => e.preventDefault());
+            window.addEventListener('keydown', onKeyDown);
+            window.addEventListener('keyup', onKeyUp);
+
+            // Note: No need for click listeners - the <label> elements automatically trigger their associated inputs
+
+            // Save API key to localStorage if it's the default
+            if (geminiApiKey && !localStorage.getItem('geminiApiKey')) {
+                localStorage.setItem('geminiApiKey', geminiApiKey);
+            }
+
+            animate();
+            console.log('✅ 3D Room Designer with Floor Plan Parser initialized!');
+            
+            // Auto-load floor plan and products if provided
+            console.log('Checking for initial data...');
+            console.log('INITIAL_FLOOR_PLAN_URL:', INITIAL_FLOOR_PLAN_URL);
+            console.log('INITIAL_PRODUCTS_JSON:', INITIAL_PRODUCTS_JSON);
+            console.log('window.INITIAL_FLOOR_PLAN_URL:', window.INITIAL_FLOOR_PLAN_URL);
+            console.log('window.INITIAL_PRODUCTS_JSON:', window.INITIAL_PRODUCTS_JSON);
+            
+            // Use window variables if available (from injected script)
+            const floorPlanUrl = INITIAL_FLOOR_PLAN_URL || window.INITIAL_FLOOR_PLAN_URL;
+            const productsData = INITIAL_PRODUCTS_JSON || window.INITIAL_PRODUCTS_JSON;
+            
+            if (floorPlanUrl) {
+                console.log('Auto-loading floor plan from:', floorPlanUrl);
+                // Wait a bit for the page to fully load
+                setTimeout(() => {
+                    loadFloorPlanFromURL(floorPlanUrl);
+                }, 500);
+            } else {
+                console.warn('No floor plan URL found for auto-loading');
+            }
+            
+            if (productsData) {
+                try {
+                    const products = typeof productsData === 'string' 
+                        ? JSON.parse(productsData) 
+                        : productsData;
+                    console.log('✅ Products data found:', products);
+                    console.log('✅ Number of products to load:', products.length);
+                    
+                    // Wait for room to be created, then retry if needed
+                    let retries = 0;
+                    const maxRetries = 10;
+                    
+                    function tryLoadProducts() {
+                        if (!hasRoom) {
+                            retries++;
+                            if (retries < maxRetries) {
+                                console.log(`Waiting for room to be created... (attempt ${retries}/${maxRetries})`);
+                                setTimeout(tryLoadProducts, 1000);
+                            } else {
+                                console.warn('Room not created after max retries, loading products anyway...');
+                                loadProductsFromData(products);
+                            }
+                        } else {
+                            console.log('✅ Room ready, loading products now...');
+                            loadProductsFromData(products);
+                        }
+                    }
+                    
+                    // Start trying after a short delay
+                    setTimeout(tryLoadProducts, 2000);
+                } catch (e) {
+                    console.error('Failed to parse products JSON:', e, productsData);
+                }
+            } else {
+                console.warn('No products data found for auto-loading');
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isInsideView) {
+                const speed = 0.1;
+                const forward = new THREE.Vector3(0, 0, -1);
+                forward.applyQuaternion(camera.quaternion);
+                forward.y = 0;
+                forward.normalize();
+
+                const right = new THREE.Vector3(1, 0, 0);
+                right.applyQuaternion(camera.quaternion);
+                right.y = 0;
+                right.normalize();
+
+                if (moveKeys.w) camera.position.addScaledVector(forward, speed);
+                if (moveKeys.s) camera.position.addScaledVector(forward, -speed);
+                if (moveKeys.a) camera.position.addScaledVector(right, -speed);
+                if (moveKeys.d) camera.position.addScaledVector(right, speed);
+
+                camera.position.y = 1.6;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function updateCameraPosition() {
+            const phi = (90 - cameraAngleV) * (Math.PI / 180);
+            const theta = cameraAngleH * (Math.PI / 180);
+
+            camera.position.x = cameraDistance * Math.sin(phi) * Math.sin(theta);
+            camera.position.y = cameraDistance * Math.cos(phi);
+            camera.position.z = cameraDistance * Math.sin(phi) * Math.cos(theta);
+            camera.lookAt(0, 0, 0);
+        }
+
+        // ============================================================================
+        // FURNITURE - DETAILED MODELS
+        // ============================================================================
+        function createRoundedBox(width, height, depth, radius) {
+            const shape = new THREE.Shape();
+            const w = width / 2 - radius;
+            const h = height / 2 - radius;
+            shape.moveTo(-w, -h);
+            shape.lineTo(w, -h);
+            shape.quadraticCurveTo(w + radius, -h, w + radius, -h + radius);
+            shape.lineTo(w + radius, h - radius);
+            shape.quadraticCurveTo(w + radius, h, w, h);
+            shape.lineTo(-w, h);
+            shape.quadraticCurveTo(-w - radius, h, -w - radius, h - radius);
+            shape.lineTo(-w - radius, -h + radius);
+            shape.quadraticCurveTo(-w - radius, -h, -w, -h);
+            const extrudeSettings = { depth: depth - radius * 2, bevelEnabled: true, bevelSegments: 8, steps: 2, bevelSize: radius, bevelThickness: radius };
+            return new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        }
+
+        function createDetailedSofa(x, y, z) {
+            const group = new THREE.Group();
+            const sofaColor = 0x8B4513;
+            const cushionColor = 0x654321;
+            const fabricColor = 0x7a5230;
+            
+            // Main base with rounded edges
+            const baseGeometry = new THREE.BoxGeometry(2.2, 0.35, 1.0, 8, 1, 8);
+            const baseMaterial = new THREE.MeshStandardMaterial({ color: sofaColor, roughness: 0.8 });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.y = 0.175;
+            group.add(base);
+            
+            // Backrest with slight curve
+            const backGeometry = new THREE.BoxGeometry(2.2, 0.95, 0.18, 8, 1, 1);
+            const backMaterial = new THREE.MeshStandardMaterial({ color: sofaColor, roughness: 0.8 });
+            const back = new THREE.Mesh(backGeometry, backMaterial);
+            back.position.set(0, 0.675, -0.41);
+            back.rotation.x = -0.05; // Slight tilt
+            group.add(back);
+            
+            // Backrest cushions (3 sections with padding)
+            for (let i = 0; i < 3; i++) {
+                const backCushionGeometry = new THREE.BoxGeometry(0.68, 0.85, 0.12, 4, 4, 1);
+                const backCushionMaterial = new THREE.MeshStandardMaterial({ color: fabricColor, roughness: 0.9 });
+                const backCushion = new THREE.Mesh(backCushionGeometry, backCushionMaterial);
+                backCushion.position.set(-0.55 + i * 0.55, 0.675, -0.35);
+                group.add(backCushion);
+            }
+            
+            // Seat cushions (3 sections with rounded tops)
+            for (let i = 0; i < 3; i++) {
+                const cushionGeometry = new THREE.BoxGeometry(0.68, 0.2, 0.92, 4, 2, 4);
+                const cushionMaterial = new THREE.MeshStandardMaterial({ color: cushionColor, roughness: 0.85 });
+                const cushion = new THREE.Mesh(cushionGeometry, cushionMaterial);
+                cushion.position.set(-0.55 + i * 0.55, 0.5, 0);
+                // Add slight curve to top
+                cushion.rotation.x = -0.02;
+                group.add(cushion);
+                
+                // Cushion seams
+                const seamGeometry = new THREE.BoxGeometry(0.02, 0.15, 0.92);
+                const seamMaterial = new THREE.MeshStandardMaterial({ color: 0x4a2c15, roughness: 0.9 });
+                const seam = new THREE.Mesh(seamGeometry, seamMaterial);
+                seam.position.set(-0.55 + i * 0.55, 0.5, 0);
+                group.add(seam);
+            }
+            
+            // Armrests with rounded tops
+            const armGeometry = new THREE.BoxGeometry(0.22, 0.65, 1.02, 2, 4, 4);
+            const armMaterial = new THREE.MeshStandardMaterial({ color: sofaColor, roughness: 0.8 });
+            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+            leftArm.position.set(-1.0, 0.525, 0);
+            group.add(leftArm);
+            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+            rightArm.position.set(1.0, 0.525, 0);
+            group.add(rightArm);
+            
+            // Armrest padding
+            const armPadGeometry = new THREE.BoxGeometry(0.18, 0.12, 0.95, 2, 2, 4);
+            const armPadMaterial = new THREE.MeshStandardMaterial({ color: fabricColor, roughness: 0.9 });
+            const leftPad = new THREE.Mesh(armPadGeometry, armPadMaterial);
+            leftPad.position.set(-1.0, 0.66, 0);
+            group.add(leftPad);
+            const rightPad = new THREE.Mesh(armPadGeometry, armPadMaterial);
+            rightPad.position.set(1.0, 0.66, 0);
+            group.add(rightPad);
+            
+            // Legs with better detail
+            const legGeometry = new THREE.CylinderGeometry(0.035, 0.04, 0.15, 12);
+            const legMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.9, roughness: 0.1 });
+            const legPositions = [[-0.95, 0.075, 0.45], [0.95, 0.075, 0.45], [-0.95, 0.075, -0.45], [0.95, 0.075, -0.45]];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(legGeometry, legMaterial);
+                leg.position.set(pos[0], pos[1], pos[2]);
+                group.add(leg);
+                // Leg base
+                const baseGeometry = new THREE.CylinderGeometry(0.04, 0.04, 0.02, 12);
+                const baseMesh = new THREE.Mesh(baseGeometry, legMaterial);
+                baseMesh.position.set(pos[0], 0.01, pos[2]);
+                group.add(baseMesh);
+            });
+            
+            // Decorative buttons on backrest
+            for (let i = 0; i < 6; i++) {
+                const buttonGeometry = new THREE.SphereGeometry(0.02, 8, 8);
+                const buttonMaterial = new THREE.MeshStandardMaterial({ color: 0x654321, roughness: 0.7 });
+                const button = new THREE.Mesh(buttonGeometry, buttonMaterial);
+                button.position.set(-0.8 + (i % 3) * 0.8, 0.4 + Math.floor(i / 3) * 0.3, -0.35);
+                group.add(button);
+            }
+            
+            group.position.set(x, y, z);
+            group.castShadow = true;
+            group.receiveShadow = true;
+            return group;
+        }
+
+        function createDetailedChair_OLD(x, y, z) {
+            const group = new THREE.Group();
+            const chairColor = 0x6B4423;
+            const cushionColor = 0x4a2c15;
+            const woodColor = 0x5a3a20;
+            
+            // Seat with rounded edges
+            const seatGeometry = new THREE.BoxGeometry(0.65, 0.12, 0.65, 4, 1, 4);
+            const seatMaterial = new THREE.MeshStandardMaterial({ color: cushionColor, roughness: 0.85 });
+            const seat = new THREE.Mesh(seatGeometry, seatMaterial);
+            seat.position.y = 0.51;
+            seat.rotation.x = -0.03; // Slight tilt
+            group.add(seat);
+            
+            // Seat frame
+            const seatFrameGeometry = new THREE.BoxGeometry(0.68, 0.08, 0.68, 4, 1, 4);
+            const seatFrameMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.7 });
+            const seatFrame = new THREE.Mesh(seatFrameGeometry, seatFrameMaterial);
+            seatFrame.position.y = 0.46;
+            group.add(seatFrame);
+            
+            // Backrest with curve
+            const backGeometry = new THREE.BoxGeometry(0.65, 0.75, 0.12, 4, 4, 1);
+            const backMaterial = new THREE.MeshStandardMaterial({ color: chairColor, roughness: 0.75 });
+            const back = new THREE.Mesh(backGeometry, backMaterial);
+            back.position.set(0, 0.875, -0.28);
+            back.rotation.x = -0.1; // Comfortable angle
+            group.add(back);
+            
+            // Backrest padding
+            const backPadGeometry = new THREE.BoxGeometry(0.6, 0.7, 0.1, 4, 4, 1);
+            const backPadMaterial = new THREE.MeshStandardMaterial({ color: cushionColor, roughness: 0.9 });
+            const backPad = new THREE.Mesh(backPadGeometry, backPadMaterial);
+            backPad.position.set(0, 0.875, -0.25);
+            backPad.rotation.x = -0.1;
+            group.add(backPad);
+            
+            // Legs (4) with tapered design
+            const legGeometry = new THREE.CylinderGeometry(0.022, 0.03, 0.52, 12);
+            const legMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.6 });
+            const legPositions = [[-0.27, 0.26, 0.27], [0.27, 0.26, 0.27], [-0.27, 0.26, -0.27], [0.27, 0.26, -0.27]];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(legGeometry, legMaterial);
+                leg.position.set(pos[0], pos[1], pos[2]);
+                group.add(leg);
+                // Leg foot
+                const footGeometry = new THREE.CylinderGeometry(0.03, 0.03, 0.03, 12);
+                const foot = new THREE.Mesh(footGeometry, legMaterial);
+                foot.position.set(pos[0], 0.015, pos[2]);
+                group.add(foot);
+            });
+            
+            // Armrests with better detail
+            const armGeometry = new THREE.BoxGeometry(0.06, 0.35, 0.45, 2, 4, 4);
+            const armMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.7 });
+            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+            leftArm.position.set(-0.29, 0.675, 0);
+            leftArm.rotation.z = 0.05;
+            group.add(leftArm);
+            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+            rightArm.position.set(0.29, 0.675, 0);
+            rightArm.rotation.z = -0.05;
+            group.add(rightArm);
+            
+            // Armrest supports
+            const armSupportGeometry = new THREE.CylinderGeometry(0.015, 0.015, 0.15, 8);
+            const armSupportMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.6 });
+            const leftSupport = new THREE.Mesh(armSupportGeometry, armSupportMaterial);
+            leftSupport.position.set(-0.29, 0.5, 0);
+            group.add(leftSupport);
+            const rightSupport = new THREE.Mesh(armSupportGeometry, armSupportMaterial);
+            rightSupport.position.set(0.29, 0.5, 0);
+            group.add(rightSupport);
+            
+            // Decorative elements
+            const decorGeometry = new THREE.SphereGeometry(0.015, 8, 8);
+            const decorMaterial = new THREE.MeshStandardMaterial({ color: 0x3a2a15, roughness: 0.8 });
+            for (let i = 0; i < 4; i++) {
+                const decor = new THREE.Mesh(decorGeometry, decorMaterial);
+                decor.position.set(-0.2 + (i % 2) * 0.4, 0.3 + Math.floor(i / 2) * 0.4, -0.28);
+                group.add(decor);
+            }
+            
+            group.position.set(x, y, z);
+            group.castShadow = true;
+            group.receiveShadow = true;
+            return group;
+        }
+
+        function createDetailedTable_OLD(x, y, z) {
+            const group = new THREE.Group();
+            const tableColor = 0xD2691E;
+            const woodColor = 0xB8860B;
+            const glassColor = 0xE0F6FF;
+            
+            // Glass top with better transparency
+            const topGeometry = new THREE.BoxGeometry(1.42, 0.06, 0.92, 8, 1, 8);
+            const topMaterial = new THREE.MeshStandardMaterial({ 
+                color: glassColor, 
+                transparent: true, 
+                opacity: 0.25,
+                roughness: 0.05,
+                metalness: 0.95,
+                envMapIntensity: 1.0
+            });
+            const top = new THREE.Mesh(topGeometry, topMaterial);
+            top.position.y = 0.53;
+            group.add(top);
+            
+            // Table frame (wooden border) with beveled edges
+            const frameGeometry = new THREE.BoxGeometry(1.48, 0.1, 0.98, 4, 1, 4);
+            const frameMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.65 });
+            const frame = new THREE.Mesh(frameGeometry, frameMaterial);
+            frame.position.y = 0.5;
+            group.add(frame);
+            
+            // Inner frame detail
+            const innerFrameGeometry = new THREE.BoxGeometry(1.44, 0.08, 0.94, 4, 1, 4);
+            const innerFrameMaterial = new THREE.MeshStandardMaterial({ color: tableColor, roughness: 0.6 });
+            const innerFrame = new THREE.Mesh(innerFrameGeometry, innerFrameMaterial);
+            innerFrame.position.y = 0.49;
+            group.add(innerFrame);
+            
+            // Legs (4) with tapered design and detail
+            const legGeometry = new THREE.CylinderGeometry(0.035, 0.045, 0.52, 12);
+            const legMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.55 });
+            const legPositions = [[-0.62, 0.26, 0.36], [0.62, 0.26, 0.36], [-0.62, 0.26, -0.36], [0.62, 0.26, -0.36]];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(legGeometry, legMaterial);
+                leg.position.set(pos[0], pos[1], pos[2]);
+                group.add(leg);
+                
+                // Leg cap
+                const capGeometry = new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12);
+                const cap = new THREE.Mesh(capGeometry, legMaterial);
+                cap.position.set(pos[0], 0.515, pos[2]);
+                group.add(cap);
+                
+                // Leg foot
+                const footGeometry = new THREE.CylinderGeometry(0.045, 0.05, 0.04, 12);
+                const foot = new THREE.Mesh(footGeometry, legMaterial);
+                foot.position.set(pos[0], 0.02, pos[2]);
+                group.add(foot);
+            });
+            
+            // Cross support with X pattern
+            const supportGeometry = new THREE.BoxGeometry(1.35, 0.06, 0.06, 1, 1, 1);
+            const supportMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.6 });
+            
+            // Diagonal supports
+            const support1 = new THREE.Mesh(supportGeometry, supportMaterial);
+            support1.rotation.y = Math.PI / 4;
+            support1.position.set(0, 0.32, 0);
+            group.add(support1);
+            
+            const support2 = new THREE.Mesh(supportGeometry, supportMaterial);
+            support2.rotation.y = -Math.PI / 4;
+            support2.position.set(0, 0.32, 0);
+            group.add(support2);
+            
+            // Center hub
+            const hubGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12);
+            const hubMaterial = new THREE.MeshStandardMaterial({ color: tableColor, roughness: 0.5 });
+            const hub = new THREE.Mesh(hubGeometry, hubMaterial);
+            hub.position.set(0, 0.32, 0);
+            group.add(hub);
+            
+            // Decorative corner brackets
+            const bracketGeometry = new THREE.BoxGeometry(0.08, 0.08, 0.05, 1, 1, 1);
+            const bracketMaterial = new THREE.MeshStandardMaterial({ color: woodColor, roughness: 0.5 });
+            const bracketPositions = [[-0.7, 0.5, 0.45], [0.7, 0.5, 0.45], [-0.7, 0.5, -0.45], [0.7, 0.5, -0.45]];
+            bracketPositions.forEach(pos => {
+                const bracket = new THREE.Mesh(bracketGeometry, bracketMaterial);
+                bracket.position.set(pos[0], pos[1], pos[2]);
+                group.add(bracket);
+            });
+            
+            group.position.set(x, y, z);
+            group.castShadow = true;
+            group.receiveShadow = true;
+            return group;
+        }
+
+        // ============================================================================
+        // FURNITURE METADATA TEMPLATES
+        // ============================================================================
+        const SOFA_METADATA_TEMPLATE = {
+            type: "sofa",
+            name: "Custom Sofa",
+            modelPath: null, // Set to FBX file path (e.g., "models/wooden-sofa/sessel.fbx") or null for procedural
+            dimensions: {
+                overall: {
+                    width: 2.2,
+                    height: 0.9,
+                    depth: 1.0
+                },
+                seat: {
+                    width: 2.2,
+                    height: 0.45,
+                    depth: 0.7,
+                    heightFromFloor: 0.45
+                },
+                backrest: {
+                    width: 2.2,
+                    height: 0.9,
+                    depth: 0.15,
+                    angle: -5,
+                    curvature: 0
+                },
+                armrests: {
+                    left: { width: 0.12, height: 0.6, depth: 0.7, position: "outer" },
+                    right: { width: 0.12, height: 0.6, depth: 0.7, position: "outer" }
+                },
+                cushions: {
+                    count: 3,
+                    individualWidth: 0.7,
+                    thickness: 0.15,
+                    spacing: 0.05,
+                    shape: "rectangular"
+                },
+                base: {
+                    height: 0.15,
+                    depth: 0.95,
+                    style: "platform"
+                },
+                legs: {
+                    count: 4,
+                    height: 0.15,
+                    width: 0.05,
+                    depth: 0.05,
+                    style: "straight",
+                    position: "corners"
+                }
+            },
+            colors: {
+                frame: "#8B4513",
+                upholstery: {
+                    main: "#654321",
+                    cushions: "#7a5230",
+                    backrest: "#654321",
+                    armrests: "#654321"
+                },
+                legs: "#2a2a2a",
+                base: "#8B4513",
+                accents: null
+            },
+            materials: {
+                frame: {
+                    type: "wood",
+                    finish: "matte",
+                    texture: "smooth"
+                },
+                upholstery: {
+                    type: "leather",
+                    finish: "smooth",
+                    texture: "grainy",
+                    pattern: null
+                },
+                legs: {
+                    type: "metal",
+                    finish: "matte",
+                    texture: "smooth"
+                },
+                base: {
+                    type: "wood",
+                    finish: "matte",
+                    texture: "smooth"
+                }
+            },
+            style: {
+                era: "modern",
+                design: "contemporary",
+                form: "rectangular",
+                details: "minimal"
+            },
+            components: {
+                hasArmrests: true,
+                hasBackrest: true,
+                hasCushions: true,
+                hasLegs: true,
+                hasBase: true,
+                cushionCount: 3,
+                backrestType: "fixed",
+                armrestType: "fixed"
+            },
+            geometry: {
+                seatShape: "rectangular",
+                backrestShape: "rectangular",
+                armrestShape: "rectangular",
+                cornerRadius: 0.05,
+                curves: false,
+                angles: {
+                    backrest: -5,
+                    seat: 0
+                }
+            },
+            details: {
+                stitching: false,
+                tufting: false,
+                buttons: false,
+                decorativeElements: [],
+                brand: null,
+                model: null
+            }
+        };
+
+        const CHAIR_METADATA_TEMPLATE = {
+            type: "chair",
+            name: "Custom Chair",
+            dimensions: {
+                overall: {
+                    width: 0.6,
+                    height: 1.0,
+                    depth: 0.6
+                },
+                seat: {
+                    width: 0.55,
+                    height: 0.1,
+                    depth: 0.55,
+                    heightFromFloor: 0.5
+                },
+                backrest: {
+                    width: 0.55,
+                    height: 0.7,
+                    depth: 0.08,
+                    angle: -10,
+                    curvature: 0
+                },
+                armrests: {
+                    left: null,
+                    right: null
+                },
+                legs: {
+                    count: 4,
+                    height: 0.5,
+                    width: 0.04,
+                    depth: 0.04,
+                    style: "tapered",
+                    position: "corners",
+                    angle: 5
+                },
+                base: {
+                    type: "legs",
+                    height: 0
+                }
+            },
+            colors: {
+                frame: "#6B4423",
+                upholstery: {
+                    main: "#4a2c15",
+                    seat: "#4a2c15",
+                    backrest: "#4a2c15"
+                },
+                legs: "#5a3a20",
+                base: null,
+                accents: null
+            },
+            materials: {
+                frame: {
+                    type: "wood",
+                    finish: "matte",
+                    texture: "smooth"
+                },
+                upholstery: {
+                    type: "fabric",
+                    finish: "matte",
+                    texture: "woven",
+                    pattern: null
+                },
+                legs: {
+                    type: "wood",
+                    finish: "matte",
+                    texture: "smooth"
+                }
+            },
+            style: {
+                era: "classic",
+                design: "traditional",
+                form: "square",
+                details: "simple"
+            },
+            components: {
+                hasArmrests: false,
+                hasBackrest: true,
+                hasCushion: true,
+                hasLegs: true,
+                hasBase: false,
+                backrestType: "fixed",
+                seatType: "padded"
+            },
+            geometry: {
+                seatShape: "square",
+                backrestShape: "rectangular",
+                cornerRadius: 0.02,
+                curves: false,
+                angles: {
+                    backrest: -10,
+                    seat: 0
+                }
+            },
+            details: {
+                stitching: false,
+                tufting: false,
+                buttons: false,
+                decorativeElements: [],
+                brand: null,
+                model: null
+            }
+        };
+
+        function hexToColor(hex) {
+            return parseInt(hex.replace('#', ''), 16);
+        }
+
+        function getMaterialType(material) {
+            // Handle both old structure (string) and new structure (object with type property)
+            let mat = '';
+            if (typeof material === 'string') {
+                mat = material.toLowerCase();
+            } else if (material && typeof material === 'object') {
+                mat = (material.type || '').toLowerCase();
+            } else if (material) {
+                mat = String(material).toLowerCase();
+            }
+            
+            if (mat.includes('metal') || mat.includes('steel')) return { metalness: 0.9, roughness: 0.1 };
+            if (mat.includes('glass')) return { transparent: true, opacity: 0.3, metalness: 0.95, roughness: 0.05 };
+            if (mat.includes('leather')) return { metalness: 0.1, roughness: 0.7 };
+            if (mat.includes('fabric') || mat.includes('cloth')) return { metalness: 0.0, roughness: 0.9 };
+            return { metalness: 0.1, roughness: 0.6 }; // Default for wood
+        }
+
+        // FBX Model Cache
+        const fbxModelCache = new Map();
+
+        async function loadFBXModel(modelPath) {
+            if (fbxModelCache.has(modelPath)) {
+                return fbxModelCache.get(modelPath).clone();
+            }
+
+            return new Promise((resolve, reject) => {
+                if (typeof THREE.FBXLoader === 'undefined') {
+                    reject(new Error('FBXLoader not available. Please include FBXLoader script.'));
+                    return;
+                }
+                
+                const loader = new THREE.FBXLoader();
+                loader.load(
+                    modelPath,
+                    (object) => {
+                        // Scale and center the model
+                        const box = new THREE.Box3().setFromObject(object);
+                        const center = box.getCenter(new THREE.Vector3());
+                        const size = box.getSize(new THREE.Vector3());
+                        const maxDim = Math.max(size.x, size.y, size.z);
+                        const scale = 1.0 / maxDim; // Normalize to 1 unit
+                        
+                        object.scale.multiplyScalar(scale);
+                        object.position.sub(center.multiplyScalar(scale));
+                        
+                        // Enable shadows
+                        object.traverse((child) => {
+                            if (child.isMesh) {
+                                child.castShadow = true;
+                                child.receiveShadow = true;
+                            }
+                        });
+                        
+                        fbxModelCache.set(modelPath, object);
+                        resolve(object.clone());
+                    },
+                    (progress) => {
+                        console.log('Loading FBX:', (progress.loaded / progress.total * 100) + '%');
+                    },
+                    (error) => {
+                        console.error('FBX loading error:', error);
+                        reject(error);
+                    }
+                );
+            });
+        }
+
+        async function createCustomFurniture(metadata, x, y, z) {
+            // Check if metadata specifies an FBX model path
+            if (metadata.modelPath || metadata.fbxPath) {
+                const modelPath = metadata.modelPath || metadata.fbxPath;
+                try {
+                    const fbxModel = await loadFBXModel(modelPath);
+                    
+                    // Apply scale from metadata if provided
+                    const dimsRaw = metadata.dimensions || {};
+                    const dims = dimsRaw.overall ? {
+                        width: dimsRaw.overall.width,
+                        height: dimsRaw.overall.height,
+                        depth: dimsRaw.overall.depth
+                    } : (dimsRaw.width ? dimsRaw : null);
+                    
+                    if (dims) {
+                        // Scale to match metadata dimensions
+                        const box = new THREE.Box3().setFromObject(fbxModel);
+                        const size = box.getSize(new THREE.Vector3());
+                        const scaleX = dims.width / size.x;
+                        const scaleY = dims.height / size.y;
+                        const scaleZ = dims.depth / size.z;
+                        const uniformScale = Math.min(scaleX, scaleY, scaleZ);
+                        fbxModel.scale.multiplyScalar(uniformScale);
+                    }
+                    
+                    const group = new THREE.Group();
+                    group.add(fbxModel);
+                    group.position.set(x, y, z);
+                    group.castShadow = true;
+                    group.receiveShadow = true;
+                    return group;
+                } catch (error) {
+                    console.error('Failed to load FBX model, falling back to procedural:', error);
+                    showStatus('FBX load failed, using procedural model ⚠️');
+                    // Fall through to procedural generation
+                }
+            }
+            
+            // Procedural generation (existing code)
+            const group = new THREE.Group();
+            
+            // Handle both old and new metadata structure
+            const dimsRaw = metadata.dimensions || {};
+            const dims = dimsRaw.overall ? {
+                width: dimsRaw.overall.width,
+                height: dimsRaw.overall.height,
+                depth: dimsRaw.overall.depth
+            } : (dimsRaw.width ? dimsRaw : { width: 1.0, height: 0.5, depth: 1.0 });
+            
+            const colors = metadata.colors || {};
+            const materials = metadata.materials || {};
+            const components = metadata.components || {};
+            const type = metadata.type?.toLowerCase() || 'chair';
+            const details = metadata.details || {};
+            const geometry = metadata.geometry || {};
+
+            // Get colors with defaults - handle both old and new structure
+            const mainColor = colors.frame || colors.main || colors.base || '#8B4513';
+            const upholsteryColors = colors.upholstery || {};
+            const cushionColor = upholsteryColors.cushions || upholsteryColors.main || colors.cushion || colors.fabric || '#654321';
+            const legColor = colors.legs || '#2a2a2a';
+            const topColor = colors.top || '#E0F6FF';
+            
+            // Get material properties - handle both old and new structure
+            const frameMat = materials.frame || materials.base || {};
+            const upholsteryMat = materials.upholstery || {};
+            const legMat = materials.legs || {};
+
+            if (type.includes('sofa') || type.includes('couch')) {
+                const seatDims = dimsRaw.seat || {};
+                const backrestDims = dimsRaw.backrest || {};
+                const cushionSpecs = dimsRaw.cushions || {};
+                const armrestSpecs = dimsRaw.armrests || {};
+                const legSpecs = dimsRaw.legs || {};
+                const style = metadata.style || {};
+                const cornerRadius = Math.max(geometry.cornerRadius || 0.05, 0.05); // Default to some rounding
+                const useCurves = geometry.curves !== false;
+                
+                // Helper to create rounded box with better segments
+                function createRoundedBox(w, h, d, radius, segments = 12) {
+                    // Always use more segments for smoother appearance
+                    return new THREE.BoxGeometry(w, h, d, segments, segments, segments);
+                }
+                
+                // Calculate heights - ensure sofa sits on ground (y=0)
+                const legHeight = (legSpecs.height || dims.height * 0.12);
+                const baseDims = dimsRaw.base || {};
+                const baseHeight = baseDims.height || dims.height * 0.25;
+                const hasLegs = (legSpecs.count || components.legs || 4) > 0 && components.hasLegs !== false;
+                
+                // Base sits on legs (if present) or directly on ground at y=0
+                // Legs bottom is at y=0, so leg center is at legHeight/2
+                // Base bottom is at legHeight (if legs) or 0 (if no legs), so base center is at legHeight + baseHeight/2 (or baseHeight/2)
+                const baseY = hasLegs ? legHeight : 0;
+                const seatHeight = baseY + baseHeight + (seatDims.heightFromFloor || dims.height * 0.35);
+                
+                // Base/Frame - make it more refined and ensure it touches ground/legs
+                const baseStyle = baseDims.style || style.design || 'standard';
+                
+                // Create a more refined base with inset
+                const baseGeometry = createRoundedBox(dims.width * 0.98, baseHeight, dims.depth * 0.98, cornerRadius * 0.8, 20);
+                const baseMatProps = getMaterialType(materials.base?.type || frameMat.type || 'wood');
+                const baseMaterial = new THREE.MeshStandardMaterial({ 
+                    color: hexToColor(colors.base || colors.frame || mainColor), 
+                    ...baseMatProps,
+                    roughness: materials.base?.roughness || baseMatProps.roughness || 0.75,
+                    metalness: materials.base?.metalness || 0.0,
+                    bumpScale: 0.1
+                });
+                const base = new THREE.Mesh(baseGeometry, baseMaterial);
+                base.position.y = baseY + baseHeight / 2; // Sits on legs or ground
+                base.castShadow = true;
+                base.receiveShadow = true;
+                group.add(base);
+                
+                // Add a subtle frame edge for depth
+                const frameEdgeGeometry = new THREE.BoxGeometry(dims.width, baseHeight * 0.12, dims.depth, 20, 1, 20);
+                const frameEdgeMaterial = new THREE.MeshStandardMaterial({ 
+                    color: hexToColor(colors.frame || mainColor),
+                    ...baseMatProps,
+                    roughness: (materials.base?.roughness || 0.75) * 0.85,
+                    metalness: 0.0
+                });
+                const frameEdge = new THREE.Mesh(frameEdgeGeometry, frameEdgeMaterial);
+                frameEdge.position.y = baseY + baseHeight * 0.94;
+                group.add(frameEdge);
+
+                // Backrest - make it more plush and realistic
+                if (components.hasBackrest !== false && components.backrest !== false) {
+                    const backWidth = backrestDims.width || dims.width * 0.96;
+                    const backHeight = backrestDims.height || dims.height * 0.88;
+                    const backDepth = backrestDims.depth || dims.depth * 0.18;
+                    const backAngle = (backrestDims.angle || geometry.angles?.backrest || -12) * (Math.PI / 180);
+                    const backCurvature = backrestDims.curvature || (useCurves ? 0.2 : 0);
+                    
+                    // Create a more plush, rounded backrest
+                    const backGeometry = createRoundedBox(backWidth, backHeight, backDepth, cornerRadius * 1.2, 20);
+                    
+                    const backMatProps = getMaterialType(upholsteryMat.type || 'fabric');
+                    const backColor = upholsteryColors.backrest || upholsteryColors.main || cushionColor;
+                    const backMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(backColor), 
+                        ...backMatProps,
+                        roughness: upholsteryMat.roughness || backMatProps.roughness || 0.88,
+                        metalness: 0.0,
+                        bumpScale: 0.08
+                    });
+                    const back = new THREE.Mesh(backGeometry, backMaterial);
+                    back.position.set(0, seatHeight + backHeight/2 + 0.05, -dims.depth * 0.42);
+                    back.rotation.x = backAngle;
+                    back.castShadow = true;
+                    back.receiveShadow = true;
+                    group.add(back);
+                    
+                    // Add padding layer for depth
+                    const paddingGeometry = createRoundedBox(backWidth * 0.98, backHeight * 0.95, backDepth * 0.7, cornerRadius, 16);
+                    const paddingMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(backColor),
+                        roughness: 0.92,
+                        metalness: 0.0,
+                        bumpScale: 0.06
+                    });
+                    const padding = new THREE.Mesh(paddingGeometry, paddingMaterial);
+                    padding.position.set(0, seatHeight + backHeight/2 + 0.05, -dims.depth * 0.42 + backDepth * 0.15);
+                    padding.rotation.x = backAngle;
+                    group.add(padding);
+                    
+                    // Add tufting detail if specified - make it more visible
+                    if (details.tufting) {
+                        const tuftGeometry = new THREE.SphereGeometry(0.025, 12, 12);
+                        const tuftMaterial = new THREE.MeshStandardMaterial({ 
+                            color: hexToColor(backColor), 
+                            emissive: hexToColor(backColor),
+                            emissiveIntensity: 0.15,
+                            roughness: 0.7
+                        });
+                        const tuftRows = 3;
+                        const tuftCols = 2;
+                        for (let r = 0; r < tuftRows; r++) {
+                            for (let c = 0; c < tuftCols; c++) {
+                                const tuft = new THREE.Mesh(tuftGeometry, tuftMaterial);
+                                const xPos = (c - 0.5) * backWidth * 0.35;
+                                const yPos = seatHeight + backHeight * 0.25 + r * backHeight * 0.28;
+                                tuft.position.set(xPos, yPos, -dims.depth * 0.42 + backDepth/2 + 0.02);
+                                tuft.rotation.x = backAngle;
+                                group.add(tuft);
+                            }
+                        }
+                    }
+                }
+
+                // Cushions - make them look plush, curved, and realistic
+                const cushionCount = cushionSpecs.count || components.cushionCount || 3;
+                const cushionThickness = cushionSpecs.thickness || dims.height * 0.24;
+                const cushionSpacing = cushionSpecs.spacing || 0.1;
+                const cushionWidth = cushionSpecs.individualWidth || ((dims.width - (cushionCount - 1) * cushionSpacing - 0.25) / cushionCount);
+                const cushionShape = cushionSpecs.shape || 'rectangular';
+                
+                for (let i = 0; i < cushionCount; i++) {
+                    // Main cushion - create curved, plush cushion using sphere segments for top curve
+                    const cushionMatProps = getMaterialType(upholsteryMat.type || 'fabric');
+                    const individualCushionColor = Array.isArray(upholsteryColors.cushions) 
+                        ? upholsteryColors.cushions[i % upholsteryColors.cushions.length]
+                        : (upholsteryColors.cushions || cushionColor);
+                    
+                    // Base cushion body with more segments for smooth curves
+                    const cushionGeometry = createRoundedBox(cushionWidth * 0.95, cushionThickness, dims.depth * 0.92, cornerRadius * 0.8, 24);
+                    
+                    const cushionMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(individualCushionColor), 
+                        ...cushionMatProps,
+                        roughness: upholsteryMat.roughness || cushionMatProps.roughness || 0.92,
+                        metalness: 0.0,
+                        bumpScale: 0.05
+                    });
+                    const cushion = new THREE.Mesh(cushionGeometry, cushionMaterial);
+                    const xPos = -dims.width/2 + cushionWidth/2 + 0.12 + i * (cushionWidth + cushionSpacing);
+                    cushion.position.set(xPos, seatHeight + cushionThickness/2, 0);
+                    cushion.rotation.x = -0.05; // More natural tilt
+                    cushion.castShadow = true;
+                    cushion.receiveShadow = true;
+                    group.add(cushion);
+                    
+                    // Add curved top layer using sphere segments for realistic puffiness
+                    const topCurveHeight = cushionThickness * 0.35;
+                    const topCurveGeometry = new THREE.SphereGeometry(cushionWidth * 0.4, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2.5);
+                    const topCurveMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(individualCushionColor),
+                        roughness: 0.95,
+                        metalness: 0.0
+                    });
+                    const topCurve = new THREE.Mesh(topCurveGeometry, topCurveMaterial);
+                    topCurve.scale.set(1, 0.6, dims.depth * 0.9 / (cushionWidth * 0.8));
+                    topCurve.position.set(xPos, seatHeight + cushionThickness * 0.82, 0);
+                    topCurve.rotation.x = -0.05;
+                    group.add(topCurve);
+                    
+                    // Add side curves for rounded edges
+                    const sideCurveGeometry = new THREE.SphereGeometry(cushionThickness * 0.3, 16, 12, 0, Math.PI * 2, 0, Math.PI);
+                    const sideCurveMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(individualCushionColor),
+                        roughness: 0.92,
+                        metalness: 0.0
+                    });
+                    // Left side curve
+                    const leftSideCurve = new THREE.Mesh(sideCurveGeometry, sideCurveMaterial);
+                    leftSideCurve.scale.set(0.3, 1, dims.depth * 0.9 / (cushionThickness * 0.6));
+                    leftSideCurve.position.set(xPos - cushionWidth * 0.45, seatHeight + cushionThickness/2, 0);
+                    leftSideCurve.rotation.z = Math.PI / 2;
+                    group.add(leftSideCurve);
+                    // Right side curve
+                    const rightSideCurve = new THREE.Mesh(sideCurveGeometry, sideCurveMaterial);
+                    rightSideCurve.scale.set(0.3, 1, dims.depth * 0.9 / (cushionThickness * 0.6));
+                    rightSideCurve.position.set(xPos + cushionWidth * 0.45, seatHeight + cushionThickness/2, 0);
+                    rightSideCurve.rotation.z = -Math.PI / 2;
+                    group.add(rightSideCurve);
+                    
+                    // Add buttons if specified - make them more visible
+                    if (details.buttons) {
+                        const buttonGeometry = new THREE.SphereGeometry(0.018, 12, 12);
+                        const buttonMaterial = new THREE.MeshStandardMaterial({ 
+                            color: hexToColor(colors.accents || colors.hardware || '#2a2a2a'),
+                            metalness: 0.7,
+                            roughness: 0.3,
+                            emissive: hexToColor(colors.accents || '#2a2a2a'),
+                            emissiveIntensity: 0.1
+                        });
+                        const button = new THREE.Mesh(buttonGeometry, buttonMaterial);
+                        button.position.set(xPos, seatHeight + cushionThickness * 0.4, dims.depth * 0.35);
+                        group.add(button);
+                    }
+                    
+                    // Add subtle seam lines for realism
+                    if (details.stitching) {
+                        const seamGeometry = new THREE.BoxGeometry(cushionWidth * 0.96, 0.005, dims.depth * 0.9);
+                        const seamMaterial = new THREE.MeshStandardMaterial({ 
+                            color: hexToColor(individualCushionColor),
+                            roughness: 0.95,
+                            emissive: hexToColor(individualCushionColor),
+                            emissiveIntensity: 0.05
+                        });
+                        const seam = new THREE.Mesh(seamGeometry, seamMaterial);
+                        seam.position.set(xPos, seatHeight + cushionThickness * 0.5, dims.depth * 0.45);
+                        group.add(seam);
+                    }
+                }
+
+                // Armrests - make them more refined and padded
+                if (components.hasArmrests !== false && components.armrests !== false) {
+                    const leftArmSpec = armrestSpecs.left || {};
+                    const rightArmSpec = armrestSpecs.right || leftArmSpec;
+                    const armWidth = leftArmSpec.width || dims.width * 0.09;
+                    const armHeight = leftArmSpec.height || dims.height * 0.65;
+                    const armDepth = leftArmSpec.depth || dims.depth * 0.92;
+                    
+                    // Create padded armrests
+                    const armMatProps = getMaterialType(materials.frame?.type || frameMat.type || 'wood');
+                    const armColor = upholsteryColors.armrests || upholsteryColors.main || mainColor;
+                    
+                    // Left armrest - outer frame
+                    const leftArmFrameGeometry = createRoundedBox(armWidth, armHeight, armDepth, cornerRadius * 0.5, 12);
+                    const leftArmFrameMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(armColor), 
+                        ...armMatProps,
+                        roughness: materials.frame?.roughness || armMatProps.roughness || 0.65
+                    });
+                    const leftArmFrame = new THREE.Mesh(leftArmFrameGeometry, leftArmFrameMaterial);
+                    leftArmFrame.position.set(-dims.width/2 + armWidth/2, seatHeight + armHeight/2, 0);
+                    leftArmFrame.castShadow = true;
+                    leftArmFrame.receiveShadow = true;
+                    group.add(leftArmFrame);
+                    
+                    // Left armrest - padded top
+                    const leftArmPadGeometry = createRoundedBox(armWidth * 0.9, armHeight * 0.25, armDepth * 0.95, cornerRadius * 0.4, 12);
+                    const leftArmPadMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(armColor),
+                        roughness: 0.88,
+                        metalness: 0.0,
+                        bumpScale: 0.05
+                    });
+                    const leftArmPad = new THREE.Mesh(leftArmPadGeometry, leftArmPadMaterial);
+                    leftArmPad.position.set(-dims.width/2 + armWidth/2, seatHeight + armHeight * 0.875, 0);
+                    group.add(leftArmPad);
+                    
+                    // Right armrest - outer frame
+                    const rightArmFrameGeometry = createRoundedBox(armWidth, armHeight, armDepth, cornerRadius * 0.5, 12);
+                    const rightArmFrameMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(armColor), 
+                        ...armMatProps,
+                        roughness: materials.frame?.roughness || armMatProps.roughness || 0.65
+                    });
+                    const rightArmFrame = new THREE.Mesh(rightArmFrameGeometry, rightArmFrameMaterial);
+                    rightArmFrame.position.set(dims.width/2 - armWidth/2, seatHeight + armHeight/2, 0);
+                    rightArmFrame.castShadow = true;
+                    rightArmFrame.receiveShadow = true;
+                    group.add(rightArmFrame);
+                    
+                    // Right armrest - padded top
+                    const rightArmPadGeometry = createRoundedBox(armWidth * 0.9, armHeight * 0.25, armDepth * 0.95, cornerRadius * 0.4, 12);
+                    const rightArmPadMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(armColor),
+                        roughness: 0.88,
+                        metalness: 0.0,
+                        bumpScale: 0.05
+                    });
+                    const rightArmPad = new THREE.Mesh(rightArmPadGeometry, rightArmPadMaterial);
+                    rightArmPad.position.set(dims.width/2 - armWidth/2, seatHeight + armHeight * 0.875, 0);
+                    group.add(rightArmPad);
+                }
+
+                // Legs - make them more refined, visible, and ensure sofa sits on ground
+                const legCount = legSpecs.count || components.legs || 4;
+                if (legCount > 0 && components.hasLegs !== false) {
+                    const legStyle = legSpecs.style || 'tapered';
+                    const legWidth = legSpecs.width || 0.05;
+                    const legDepth = legSpecs.depth || 0.05;
+                    const legAngle = legSpecs.angle || 0;
+                    
+                    let legGeometry;
+                    if (legStyle === 'tapered' || legStyle === 'modern') {
+                        // Tapered leg - more elegant
+                        legGeometry = new THREE.CylinderGeometry(legWidth/2 * 0.5, legWidth/2, legHeight, 20);
+                    } else if (legStyle === 'square' || legStyle === 'block') {
+                        legGeometry = new THREE.BoxGeometry(legWidth, legHeight, legDepth);
+                    } else {
+                        // Standard cylindrical
+                        legGeometry = new THREE.CylinderGeometry(legWidth/2, legWidth/2, legHeight, 20);
+                    }
+                    
+                    const legMatProps = getMaterialType(legMat.type || materials.legs?.type || 'wood');
+                    const legMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(legColor || colors.legs || mainColor), 
+                        ...legMatProps,
+                        roughness: materials.legs?.roughness || legMatProps.roughness || 0.65,
+                        metalness: materials.legs?.metalness || 0.0,
+                        bumpScale: 0.1
+                    });
+                    
+                    const positions = [
+                        [-dims.width/2 * 0.78, legHeight/2, dims.depth/2 * 0.78],
+                        [dims.width/2 * 0.78, legHeight/2, dims.depth/2 * 0.78],
+                        [-dims.width/2 * 0.78, legHeight/2, -dims.depth/2 * 0.78],
+                        [dims.width/2 * 0.78, legHeight/2, -dims.depth/2 * 0.78]
+                    ];
+                    
+                    positions.slice(0, legCount).forEach((pos, idx) => {
+                        const leg = new THREE.Mesh(legGeometry, legMaterial);
+                        // Leg center at legHeight/2, so bottom is at y=0 (ground level)
+                        leg.position.set(pos[0], legHeight/2, pos[2]);
+                        if (legAngle !== 0) {
+                            leg.rotation.z = legAngle * (Math.PI / 180);
+                        }
+                        leg.castShadow = true;
+                        leg.receiveShadow = true;
+                        group.add(leg);
+                    });
+                }
+
+            } else if (type.includes('table') || type.includes('desk')) {
+                // Table top
+                const topMat = materials.top?.toLowerCase() || 'wood';
+                const topMatProps = getMaterialType(materials.top);
+                const topGeometry = new THREE.BoxGeometry(dims.width, dims.height * 0.1, dims.depth, 8, 1, 8);
+                const topMaterial = new THREE.MeshStandardMaterial({ 
+                    color: hexToColor(topColor), 
+                    ...topMatProps 
+                });
+                const top = new THREE.Mesh(topGeometry, topMaterial);
+                top.position.y = dims.height * 0.95;
+                group.add(top);
+
+                // Frame (if wooden)
+                if (components.woodenFrame !== false && topMat !== 'glass') {
+                    const frameGeometry = new THREE.BoxGeometry(dims.width * 1.05, dims.height * 0.12, dims.depth * 1.05, 4, 1, 4);
+                    const frameMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(mainColor), 
+                        ...getMaterialType(materials.frame) 
+                    });
+                    const frame = new THREE.Mesh(frameGeometry, frameMaterial);
+                    frame.position.y = dims.height * 0.94;
+                    group.add(frame);
+                }
+
+                // Legs
+                const legCount = components.legs || 4;
+                if (legCount > 0) {
+                    const legGeometry = new THREE.CylinderGeometry(0.035, 0.045, dims.height * 0.9, 12);
+                    const legMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(legColor || mainColor), 
+                        ...getMaterialType(materials.legs) 
+                    });
+                    const positions = [
+                        [-dims.width/2 * 0.7, dims.height * 0.45, dims.depth/2 * 0.7],
+                        [dims.width/2 * 0.7, dims.height * 0.45, dims.depth/2 * 0.7],
+                        [-dims.width/2 * 0.7, dims.height * 0.45, -dims.depth/2 * 0.7],
+                        [dims.width/2 * 0.7, dims.height * 0.45, -dims.depth/2 * 0.7]
+                    ];
+                    positions.slice(0, legCount).forEach(pos => {
+                        const leg = new THREE.Mesh(legGeometry, legMaterial);
+                        leg.position.set(pos[0], pos[1], pos[2]);
+                        group.add(leg);
+                    });
+                }
+
+                // Cross support
+                if (components.crossSupport) {
+                    const supportGeometry = new THREE.BoxGeometry(dims.width * 0.9, dims.height * 0.05, dims.height * 0.05, 1, 1, 1);
+                    const supportMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(mainColor), 
+                        ...getMaterialType(materials.frame) 
+                    });
+                    const support1 = new THREE.Mesh(supportGeometry, supportMaterial);
+                    support1.rotation.y = Math.PI / 4;
+                    support1.position.set(0, dims.height * 0.3, 0);
+                    group.add(support1);
+                    const support2 = new THREE.Mesh(supportGeometry, supportMaterial);
+                    support2.rotation.y = -Math.PI / 4;
+                    support2.position.set(0, dims.height * 0.3, 0);
+                    group.add(support2);
+                }
+
+            } else if (type.includes('chair')) {
+                // Use new detailed metadata structure
+                const seatDims = dimsRaw.seat || {};
+                const backrestDims = dimsRaw.backrest || {};
+                const legSpecs = dimsRaw.legs || {};
+                const armrestSpecs = dimsRaw.armrests || {};
+                
+                // Seat
+                const seatWidth = seatDims.width || dims.width;
+                const seatHeight = seatDims.heightFromFloor || components.seatHeight || dims.height * 0.5;
+                const seatDepth = seatDims.depth || dims.depth;
+                const seatThickness = seatDims.height || metadata.details?.seatPadding || 0.1;
+                const seatGeometry = new THREE.BoxGeometry(seatWidth, seatThickness, seatDepth, 4, 1, 4);
+                const seatColor = upholsteryColors.seat || cushionColor;
+                const seatMatProps = getMaterialType(upholsteryMat.type || 'fabric');
+                const seatMaterial = new THREE.MeshStandardMaterial({ 
+                    color: hexToColor(seatColor), 
+                    ...seatMatProps
+                });
+                const seat = new THREE.Mesh(seatGeometry, seatMaterial);
+                seat.position.y = seatHeight;
+                const seatAngle = (geometry.angles?.seat || 0) * (Math.PI / 180);
+                seat.rotation.x = seatAngle;
+                group.add(seat);
+
+                // Backrest
+                if (components.hasBackrest !== false && components.backrest !== false) {
+                    const backWidth = backrestDims.width || dims.width;
+                    const backHeight = backrestDims.height || components.backrestHeight || dims.height * 0.7;
+                    const backDepth = backrestDims.depth || dims.depth * 0.08;
+                    const backAngle = (backrestDims.angle || geometry.angles?.backrest || details.backrestAngle || -10) * (Math.PI / 180);
+                    const backGeometry = new THREE.BoxGeometry(backWidth, backHeight, backDepth, 4, 4, 1);
+                    const backColor = upholsteryColors.backrest || mainColor;
+                    const backMatProps = getMaterialType(frameMat.type || materials.base || 'wood');
+                    const backMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(backColor), 
+                        ...backMatProps
+                    });
+                    const back = new THREE.Mesh(backGeometry, backMaterial);
+                    back.position.set(0, seatHeight + backHeight/2, -dims.depth * 0.28);
+                    back.rotation.x = backAngle;
+                    group.add(back);
+                }
+
+                // Legs
+                const legCount = legSpecs.count || components.legs || 4;
+                const legStyle = legSpecs.style || components.legStyle || 'tapered';
+                const legHeight = legSpecs.height || seatHeight;
+                const legWidth = legSpecs.width || 0.04;
+                const legDepth = legSpecs.depth || 0.04;
+                
+                if (legCount > 0 && components.hasLegs !== false) {
+                    const legTopRadius = legStyle === 'tapered' ? legWidth/2 * 0.7 : legWidth/2;
+                    const legBottomRadius = legStyle === 'tapered' ? legWidth/2 : legWidth/2;
+                    const legGeometry = new THREE.CylinderGeometry(legTopRadius, legBottomRadius, legHeight, 12);
+                    const legMatProps = getMaterialType(legMat.type || materials.legs || 'wood');
+                    const legMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(legColor || mainColor), 
+                        ...legMatProps
+                    });
+                    const positions = [
+                        [-dims.width/2 * 0.4, legHeight/2, dims.depth/2 * 0.4],
+                        [dims.width/2 * 0.4, legHeight/2, dims.depth/2 * 0.4],
+                        [-dims.width/2 * 0.4, legHeight/2, -dims.depth/2 * 0.4],
+                        [dims.width/2 * 0.4, legHeight/2, -dims.depth/2 * 0.4]
+                    ];
+                    positions.slice(0, legCount).forEach(pos => {
+                        const leg = new THREE.Mesh(legGeometry, legMaterial);
+                        leg.position.set(pos[0], pos[1], pos[2]);
+                        group.add(leg);
+                    });
+                }
+
+                // Armrests
+                if ((components.hasArmrests !== false && components.armrests !== false) && armrestSpecs.left) {
+                    const leftArmSpec = armrestSpecs.left;
+                    const rightArmSpec = armrestSpecs.right || armrestSpecs.left;
+                    const armWidth = leftArmSpec.width || 0.06;
+                    const armHeight = leftArmSpec.height || dims.height * 0.35;
+                    const armDepth = leftArmSpec.depth || dims.depth * 0.7;
+                    const armGeometry = new THREE.BoxGeometry(armWidth, armHeight, armDepth, 2, 4, 4);
+                    const armMatProps = getMaterialType(frameMat.type || materials.base || 'wood');
+                    const armColor = upholsteryColors.armrests || mainColor;
+                    const armMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(armColor), 
+                        ...armMatProps
+                    });
+                    const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+                    leftArm.position.set(-dims.width/2 * 0.45, seatHeight + armHeight/2, 0);
+                    group.add(leftArm);
+                    const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+                    rightArm.position.set(dims.width/2 * 0.45, seatHeight + armHeight/2, 0);
+                    group.add(rightArm);
+                } else if (components.armrests) {
+                    // Fallback for old structure
+                    const armGeometry = new THREE.BoxGeometry(0.06, dims.height * 0.35, dims.depth * 0.7, 2, 4, 4);
+                    const armMaterial = new THREE.MeshStandardMaterial({ 
+                        color: hexToColor(mainColor), 
+                        ...getMaterialType(frameMat.type || materials.base || 'wood')
+                    });
+                    const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+                    leftArm.position.set(-dims.width/2 * 0.45, seatHeight + dims.height * 0.175, 0);
+                    group.add(leftArm);
+                    const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+                    rightArm.position.set(dims.width/2 * 0.45, seatHeight + dims.height * 0.175, 0);
+                    group.add(rightArm);
+                }
+            } else {
+                // Generic furniture - simple box
+                const geometry = new THREE.BoxGeometry(dims.width, dims.height, dims.depth, 4, 4, 4);
+                const material = new THREE.MeshStandardMaterial({
+                    color: hexToColor(mainColor), 
+                    ...getMaterialType(materials.base) 
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.y = dims.height / 2;
+                group.add(mesh);
+            }
+
+            // Position group - for sofas/chairs, ensure y=0 so furniture sits on ground
+            // All internal geometry is positioned relative to group origin (y=0 = ground)
+            const finalY = (type.includes('sofa') || type.includes('couch') || type.includes('chair')) ? 0 : y;
+            group.position.set(x, finalY, z);
+            group.castShadow = true;
+            group.receiveShadow = true;
+            return group;
+        }
+
+        // Removed default test furniture - use metadata templates instead
+
+        function updateFurnitureList() {
+            const listContainer = document.getElementById('furnitureList');
+
+            if (furnitureList.length === 0) {
+                listContainer.innerHTML = '<div style="text-align: center; color: #475569; padding: 20px; font-size: 14px;">No furniture yet.<br>Add furniture after creating a room!</div>';
+                return;
+            }
+
+            listContainer.innerHTML = furnitureList.map(item => `
+                <div class="furniture-item ${selectedObject?.userData.id === item.id ? 'selected' : ''}" 
+                     onclick="selectFurniture(${item.id})">
+                    <div style="font-weight: 700; margin-bottom: 4px; font-size: 15px;">${item.name}</div>
+                    <div style="font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">${item.type}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectFurniture(id) {
+            selectedObject = furnitureObjects.find(obj => obj.userData.id === id);
+            updateFurnitureList();
+            document.getElementById('selectedControls').style.display = 'block';
+        }
+
+        function rotateSelected() {
+            if (selectedObject) {
+                selectedObject.rotation.y += Math.PI / 2;
+                showStatus('Rotated! 🔄');
+            }
+        }
+
+        function deleteSelected() {
+            if (selectedObject) {
+                scene.remove(selectedObject);
+                furnitureObjects = furnitureObjects.filter(obj => obj !== selectedObject);
+                furnitureList = furnitureList.filter(item => item.id !== selectedObject.userData.id);
+                selectedObject = null;
+                updateFurnitureList();
+                document.getElementById('selectedControls').style.display = 'none';
+                showStatus('Deleted! 🗑️');
+            }
+        }
+
+        // ============================================================================
+        // VIEW TOGGLE
+        // ============================================================================
+        function toggleView() {
+            isInsideView = !isInsideView;
+            const btn = document.getElementById('viewToggleBtn');
+
+            if (isInsideView) {
+                btn.textContent = '👁️ Inside View';
+                camera.position.set(0, 1.6, 0);
+                camera.rotation.set(0, 0, 0);
+                yaw = 0;
+                pitch = 0;
+
+                scene.children.forEach(child => {
+                    if (child.userData.isCeiling) child.visible = true;
+                });
+
+                showStatus('First-person mode! Use WASD to walk 🚶');
+            } else {
+                btn.textContent = '🔭 Outside View';
+                updateCameraPosition();
+
+                scene.children.forEach(child => {
+                    if (child.userData.isCeiling) child.visible = false;
+                });
+
+                showStatus('Outside view! Right-click + drag to orbit 🔭');
+            }
+        }
+
+        // ============================================================================
+        // EVENT HANDLERS
+        // ============================================================================
+        function onMouseDown(e) {
+            // Prevent default context menu
+            e.preventDefault();
+            
+            if (isInsideView) {
+                // First-person mode - right-click for look around
+                if (e.button === 2 || e.button === 0) {
+                    isLooking = true;
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                }
+            } else {
+                // Outside view mode
+                if (e.button === 0) {
+                    // Left click - check for furniture first, then camera rotation
+                    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    
+                    raycaster.setFromCamera(mouse, camera);
+                    
+                    // Check for furniture intersection
+                    const intersects = raycaster.intersectObjects(furnitureObjects, true);
+                    
+                    if (intersects.length > 0) {
+                        // Find the furniture group (parent)
+                        let furnitureObj = intersects[0].object;
+                        while (furnitureObj && !furnitureObj.userData.isFurniture) {
+                            furnitureObj = furnitureObj.parent;
+                        }
+                        
+                        if (furnitureObj && furnitureObj.userData.isFurniture) {
+                            // Start dragging furniture
+                            isDragging = true;
+                            draggedObject = furnitureObj;
+                            selectedObject = furnitureObj;
+                            updateFurnitureList();
+                            document.getElementById('selectedControls').style.display = 'block';
+                            
+                            // Calculate offset from click point to object center
+                            const worldPosition = new THREE.Vector3();
+                            furnitureObj.getWorldPosition(worldPosition);
+                            const intersectionPoint = intersects[0].point;
+                            dragOffset.copy(worldPosition).sub(intersectionPoint);
+                            dragOffset.y = 0; // Keep on floor
+                            
+                            // Change cursor
+                            document.body.style.cursor = 'grabbing';
+                            return; // Don't rotate camera
+                        }
+                    }
+                    
+                    // No furniture hit - rotate camera with left click + drag
+                    isRotatingCamera = true;
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                } else if (e.button === 2) {
+                    // Right click - pan camera (alternative)
+                    isRotatingCamera = true;
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                }
+            }
+        }
+
+        function onMouseMove(e) {
+            if (isDragging && draggedObject && !isInsideView) {
+                // Update mouse position
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                
+                // Raycast to floor plane
+                raycaster.setFromCamera(mouse, camera);
+                const intersectionPoint = new THREE.Vector3();
+                
+                if (floorPlane) {
+                    raycaster.ray.intersectPlane(floorPlane, intersectionPoint);
+                    
+                    // Apply offset and update position
+                    intersectionPoint.add(dragOffset);
+                    draggedObject.position.x = intersectionPoint.x;
+                    draggedObject.position.z = intersectionPoint.z;
+                    // Keep Y position (height) unchanged
+                }
+                
+            } else if (isRotatingCamera && !isInsideView) {
+                // Rotate camera (orbit mode)
+                const dx = e.clientX - lastMouseX;
+                const dy = e.clientY - lastMouseY;
+
+                cameraAngleH -= dx * 0.5;
+                cameraAngleV = Math.max(10, Math.min(80, cameraAngleV - dy * 0.5));
+
+                updateCameraPosition();
+                
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+                
+            } else if (isLooking && isInsideView) {
+                // First-person look around
+                const dx = e.clientX - lastMouseX;
+                const dy = e.clientY - lastMouseY;
+
+                yaw -= dx * 0.002;
+                pitch -= dy * 0.002;
+                pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch));
+
+                camera.rotation.order = 'YXZ';
+                camera.rotation.y = yaw;
+                camera.rotation.x = pitch;
+
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+                
+            } else if (!isInsideView && !isRotatingCamera && !isDragging) {
+                // Update cursor on hover over furniture
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(furnitureObjects, true);
+                
+                if (intersects.length > 0) {
+                    let furnitureObj = intersects[0].object;
+                    while (furnitureObj && !furnitureObj.userData.isFurniture) {
+                        furnitureObj = furnitureObj.parent;
+                    }
+                    if (furnitureObj && furnitureObj.userData.isFurniture) {
+                        document.body.style.cursor = 'grab';
+                    } else {
+                        document.body.style.cursor = 'move';
+                    }
+                } else {
+                    document.body.style.cursor = 'move'; // Indicate camera can be rotated
+                }
+            }
+        }
+
+        function onMouseUp(e) {
+            e.preventDefault();
+            
+            if (isDragging) {
+                isDragging = false;
+                draggedObject = null;
+                document.body.style.cursor = 'default';
+            }
+            isRotatingCamera = false;
+            isLooking = false;
+        }
+
+        function onWheel(e) {
+            if (!isInsideView) {
+                e.preventDefault();
+                cameraDistance = Math.max(5, Math.min(80, cameraDistance + e.deltaY * 0.02));
+                updateCameraPosition();
+            }
+        }
+
+        function onKeyDown(e) {
+            const key = e.key.toLowerCase();
+            if (key === 'w') moveKeys.w = true;
+            if (key === 'a') moveKeys.a = true;
+            if (key === 's') moveKeys.s = true;
+            if (key === 'd') moveKeys.d = true;
+        }
+
+        function onKeyUp(e) {
+            const key = e.key.toLowerCase();
+            if (key === 'w') moveKeys.w = false;
+            if (key === 'a') moveKeys.a = false;
+            if (key === 's') moveKeys.s = false;
+            if (key === 'd') moveKeys.d = false;
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // ============================================================================
+        // MODAL FUNCTIONS
+        // ============================================================================
+        function openFloorPlanModal() {
+            document.getElementById('floorPlanModal').classList.add('show');
+        }
+
+        function closeFloorPlanModal() {
+            document.getElementById('floorPlanModal').classList.remove('show');
+        }
+
+        function openRoomPhotoModal() {
+            document.getElementById('roomPhotoModal').classList.add('show');
+        }
+
+        function closeRoomPhotoModal() {
+            document.getElementById('roomPhotoModal').classList.remove('show');
+        }
+
+        function openMetadataModal() {
+            document.getElementById('metadataModal').classList.add('show');
+        }
+
+        function closeMetadataModal() {
+            document.getElementById('metadataModal').classList.remove('show');
+        }
+
+        function loadMetadataTemplate(type) {
+            const template = type === 'sofa' ? SOFA_METADATA_TEMPLATE : CHAIR_METADATA_TEMPLATE;
+            document.getElementById('metadataInput').value = JSON.stringify(template, null, 2);
+        }
+
+        function showMetadataGuide() {
+            const guide = `
+📖 METADATA EDITING GUIDE
+
+✅ VALID METADATA FIELDS YOU CAN EDIT:
+
+🔹 DIMENSIONS (in meters):
+  • overall: { width, height, depth } - Overall size
+  • seat: { width, height, depth, heightFromFloor }
+  • backrest: { width, height, depth, angle, curvature }
+  • armrests: { left: { width, height, depth }, right: {...} }
+  • cushions: { count, individualWidth, thickness, spacing, shape }
+  • legs: { count, height, width, depth, style, position, angle }
+  • base: { height, depth, style }
+
+🔹 COLORS (hex codes like "#8B4513"):
+  • frame: Main frame color
+  • upholstery: { main, cushions, backrest, armrests }
+  • legs: Leg color
+  • base: Base color
+  • accents: Accent color (or null)
+
+🔹 MATERIALS:
+  • frame: { type: "wood|metal|plastic", finish: "matte|glossy", texture: "smooth|rough" }
+  • upholstery: { type: "leather|fabric|vinyl", finish, texture, pattern }
+  • legs: { type, finish, texture }
+  • base: { type, finish, texture }
+
+🔹 STYLE:
+  • era: "modern|classic|vintage|contemporary"
+  • design: "minimal|traditional|luxury"
+  • form: "rectangular|curved|square"
+  • details: "simple|ornate|minimal"
+
+🔹 COMPONENTS (true/false):
+  • hasArmrests, hasBackrest, hasCushions, hasLegs, hasBase
+  • cushionCount: number
+  • backrestType: "fixed|adjustable"
+  • armrestType: "fixed|adjustable"
+
+🔹 GEOMETRY:
+  • seatShape: "rectangular|square|round"
+  • backrestShape: "rectangular|curved"
+  • cornerRadius: number (0-0.1)
+  • curves: true/false
+  • angles: { backrest: -10, seat: 0 }
+
+🔹 DETAILS:
+  • stitching: true/false
+  • tufting: true/false
+  • buttons: true/false
+  • decorativeElements: []
+
+🔹 MODEL PATH (optional):
+  • modelPath: "path/to/model.fbx" or null for procedural generation
+
+📸 GEMINI AI IMAGE ANALYSIS:
+When you upload a photo via "🪑 Add Furniture", Gemini will:
+  ✅ Detect sofas and chairs in the image
+  ✅ Automatically edit metadata to match what it sees
+  ✅ Update dimensions, colors, materials, and style
+  ✅ Generate 3D objects that match the photo!
+
+💡 TIPS:
+  • Use realistic dimensions (sofas: 1.8-3m wide, chairs: 0.5-0.8m wide)
+  • Colors must be hex codes (e.g., "#FF5733")
+  • Set modelPath to use FBX files, or null for procedural
+  • Keep the JSON structure intact - only edit values
+            `;
+            alert(guide);
+        }
+
+        async function generateFromMetadata() {
+            const metadataText = document.getElementById('metadataInput').value.trim();
+            if (!metadataText) {
+                showStatus('Please enter metadata ⚠️');
+                return;
+            }
+
+            try {
+                const metadata = JSON.parse(metadataText);
+                
+                // Validate required fields
+                if (!metadata.type) {
+                    throw new Error('Metadata must include a "type" field (e.g., "sofa" or "chair")');
+                }
+                // Dimensions validation - check both old and new structure
+                const hasDims = metadata.dimensions && (
+                    metadata.dimensions.width || 
+                    (metadata.dimensions.overall && metadata.dimensions.overall.width)
+                );
+                if (!hasDims && !metadata.modelPath && !metadata.fbxPath) {
+                    throw new Error('Metadata must include dimensions or a modelPath');
+                }
+
+                const x = parseFloat(document.getElementById('metadataX').value) || 0;
+                const z = parseFloat(document.getElementById('metadataZ').value) || -2.5;
+
+                const id = Date.now();
+                const mesh = await createCustomFurniture(metadata, x, 0, z);
+                
+                mesh.userData = {
+                    id: id,
+                    name: metadata.name || metadata.type || 'Custom Object',
+                    type: metadata.type,
+                    isFurniture: true
+                };
+
+                scene.add(mesh);
+                furnitureObjects.push(mesh);
+                furnitureList.push({ id, name: mesh.userData.name, type: metadata.type });
+                
+                updateFurnitureList();
+                closeMetadataModal();
+                showStatus(`Generated ${mesh.userData.name} from metadata! ✨`);
+            } catch (error) {
+                showStatus(`Error: ${error.message} ⚠️`);
+                console.error('Metadata parsing error:', error);
+            }
+        }
+
+        function openApiKeyModal() {
+            document.getElementById('apiKeyInput').value = geminiApiKey;
+            document.getElementById('apiKeyModal').classList.add('show');
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.remove('show');
+        }
+
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            if (apiKey) {
+                geminiApiKey = apiKey;
+                localStorage.setItem('geminiApiKey', apiKey);
+                showStatus('API key saved! 🔑');
+                closeApiKeyModal();
+            } else {
+                showStatus('Please enter a valid API key ⚠️');
+            }
+        }
+
+        // ============================================================================
+        // FILE UPLOAD
+        // ============================================================================
+        function handleFloorPlanUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Show preview
+                    const preview = document.getElementById('floorPlanPreview');
+                    preview.src = e.target.result;
+                    document.getElementById('floorPlanPreviewContainer').style.display = 'block';
+
+                    // Show processing indicator
+                    document.getElementById('processingIndicator').style.display = 'block';
+
+                    // Analyze floor plan (with delay for UI update)
+                    setTimeout(() => {
+                        floorPlanData = analyzeFloorPlan(img);
+                        create3DFromFloorPlan(floorPlanData);
+                        document.getElementById('processingIndicator').style.display = 'none';
+                        
+                        // Close modal after delay
+                        setTimeout(() => {
+                            closeFloorPlanModal();
+                        }, 1500);
+                    }, 500);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleRoomPhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Show preview
+                    const preview = document.getElementById('roomPhotoPreview');
+                    preview.src = e.target.result;
+                    document.getElementById('roomPhotoPreviewContainer').style.display = 'block';
+
+                    // Show processing indicator
+                    document.getElementById('roomProcessingIndicator').style.display = 'block';
+
+                    // Analyze room photo and generate furniture
+                    setTimeout(() => {
+                        analyzeRoomPhoto(img);
+                        document.getElementById('roomProcessingIndicator').style.display = 'none';
+                        
+                        // Close modal after delay
+                        setTimeout(() => {
+                            closeRoomPhotoModal();
+                        }, 1500);
+                    }, 1000);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function analyzeRoomPhoto(img) {
+            // Clear existing furniture
+            furnitureObjects.forEach(obj => scene.remove(obj));
+            furnitureObjects = [];
+            furnitureList = [];
+            
+            let detectedFurniture = [];
+            
+            // Convert image to base64 for API (resize if too large)
+            const maxDimension = 2048; // Max width or height
+            let width = img.width;
+            let height = img.height;
+            
+            if (width > maxDimension || height > maxDimension) {
+                const scale = Math.min(maxDimension / width, maxDimension / height);
+                width = Math.floor(width * scale);
+                height = Math.floor(height * scale);
+            }
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            
+            let imageBase64;
+            try {
+                imageBase64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+                console.log('Image encoded:', {
+                    originalSize: `${img.width}x${img.height}`,
+                    encodedSize: `${width}x${height}`,
+                    base64Length: imageBase64.length,
+                    estimatedSizeKB: Math.round(imageBase64.length * 0.75 / 1024)
+                });
+            } catch (e) {
+                throw new Error('Failed to encode image: ' + e.message);
+            }
+            
+            if (!imageBase64 || imageBase64.length === 0) {
+                throw new Error('Image encoding produced empty result');
+            }
+            
+            if (!geminiApiKey) {
+                showStatus('No API key set! Click 🔑 API Key to add one! ⚠️');
+                return;
+            }
+            
+            try {
+                // Validate API key
+                if (!geminiApiKey || geminiApiKey.length < 20) {
+                    throw new Error('Invalid API key. Please check your API key in settings.');
+                }
+                
+                console.log('Calling Gemini API...', {
+                    apiKeyPrefix: geminiApiKey.substring(0, 15) + '...',
+                    imageSize: `${width}x${height}`,
+                    model: 'gemini-2.5-flash'
+                });
+                
+                // Gemini API endpoint with API key as query parameter
+                // Try gemini-2.5-flash first (faster and widely available), fallback to gemini-pro-vision
+                let modelName = 'gemini-2.5-flash';
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiApiKey}`;
+                
+                // Gemini API request format
+                const requestBodyData = {
+                    contents: [{
+                        parts: [
+                            {
+                                text: `Analyze this photo and identify any SOFAS or CHAIRS. For each piece of furniture you detect, edit and update the appropriate metadata template below based on what you see in the image.
+
+Use these templates as a starting point and modify ONLY the values that you can observe in the photo:
+
+SOFA TEMPLATE:
+${JSON.stringify(SOFA_METADATA_TEMPLATE, null, 2)}
+
+CHAIR TEMPLATE:
+${JSON.stringify(CHAIR_METADATA_TEMPLATE, null, 2)}
+
+INSTRUCTIONS:
+1. Identify if the photo contains a SOFA or CHAIR (or both)
+2. For each piece found, copy the appropriate template above
+3. Edit the metadata values based on what you see:
+   - Update dimensions (width, height, depth in meters) based on visual estimation
+   - Update colors (use hex codes) based on what you see
+   - Update materials (wood, leather, fabric, metal, etc.) based on appearance
+   - Update components (number of cushions, presence of armrests, etc.)
+   - Update style and details based on the design
+4. Add a "position" field: {"x": "left|center|right", "z": "front|center|back"}
+5. Return a JSON array with the edited metadata objects
+
+Return ONLY a valid JSON array with edited metadata objects. Example:
+[
+  {
+    "type": "sofa",
+    "name": "Updated Sofa Name",
+    "position": {"x": "left", "z": "front"},
+    "dimensions": { ...edited values from template... },
+    "colors": { ...edited values from template... },
+    "materials": { ...edited values from template... },
+    "style": "...",
+    "components": { ...edited values from template... },
+    "details": { ...edited values from template... }
+  }
+]
+
+CRITICAL RULES:
+- ONLY return SOFAS and CHAIRS (ignore tables, desks, or other furniture)
+- Keep the exact template structure - only edit the VALUES based on what you see
+- Use realistic dimensions in meters (sofas: 1.8-3m wide, chairs: 0.5-0.8m wide)
+- Use hex color codes (e.g., "#8B4513") - estimate colors from the image
+- Update materials based on visual appearance (wood, leather, fabric, metal, etc.)
+- Update component counts (cushions, legs) based on what's visible
+- Update style fields (era, design, form) to match the furniture's appearance
+- If you can't see a value clearly, keep the template default
+- Return ONLY valid JSON array, no other text or explanation
+
+IMPORTANT: Edit ALL relevant fields to make the metadata match the image as closely as possible!
+The 3D object will be generated based on your edited metadata.`
+                            },
+                            {
+                                inlineData: {
+                                    mimeType: 'image/jpeg',
+                                    data: imageBase64
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        maxOutputTokens: 4000
+                    }
+                };
+                
+                // Direct API call to Gemini
+                showStatus('Calling Gemini API... 🔄');
+                
+                let response;
+                try {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(requestBodyData),
+                        mode: 'cors'
+                    });
+                } catch (fetchError) {
+                    showStatus('❌ API call failed (see console)');
+                    console.error('API call error:', fetchError);
+                    throw new Error('Failed to call Gemini API: ' + fetchError.message);
+                }
+                
+                if (!response.ok) {
+                    let errorText = '';
+                    try {
+                        errorText = await response.text();
+                        const errorJson = JSON.parse(errorText);
+                        errorText = errorJson.error?.message || errorJson.error?.type || errorText;
+                    } catch (e) {
+                        // If parsing fails, use raw text
+                    }
+                    throw new Error(`API error (${response.status}): ${errorText || response.statusText}`);
+                }
+                
+                let data = await response.json();
+                
+                // Check for errors in response (Gemini format)
+                if (data.error) {
+                    throw new Error(data.error.message || data.error);
+                }
+                
+                // Gemini response format: data.candidates[0].content.parts[0].text
+                if (!data.candidates || !data.candidates[0] || !data.candidates[0].content || 
+                    !data.candidates[0].content.parts || !data.candidates[0].content.parts[0] || 
+                    !data.candidates[0].content.parts[0].text) {
+                    throw new Error('Invalid response format from API - missing content');
+                }
+                
+                const content = data.candidates[0].content.parts[0].text;
+                console.log('Gemini response preview:', content.substring(0, 200) + '...');
+                
+                // Extract JSON from response (handle markdown code blocks)
+                let jsonText = content;
+                const jsonBlockMatch = content.match(/```(?:json)?\s*(\[[\s\S]*?\])\s*```/);
+                if (jsonBlockMatch) {
+                    jsonText = jsonBlockMatch[1];
+                } else {
+                    const jsonMatch = content.match(/\[[\s\S]*\]/);
+                    if (jsonMatch) {
+                        jsonText = jsonMatch[0];
+                    } else {
+                        throw new Error('Could not find JSON array in Gemini response. Response: ' + content.substring(0, 500));
+                    }
+                }
+                
+                try {
+                    detectedFurniture = JSON.parse(jsonText);
+                } catch (parseError) {
+                    console.error('JSON parse error:', parseError);
+                    console.error('Attempted to parse:', jsonText.substring(0, 500));
+                    throw new Error(`Failed to parse JSON: ${parseError.message}`);
+                }
+                
+                if (!Array.isArray(detectedFurniture)) {
+                    throw new Error('Response is not a JSON array. Got: ' + typeof detectedFurniture);
+                }
+                
+                if (detectedFurniture.length === 0) {
+                    throw new Error('No furniture detected in the image');
+                }
+                
+            } catch (error) {
+                console.error('Gemini API error:', error);
+                console.error('Error details:', {
+                    message: error.message,
+                    name: error.name,
+                    stack: error.stack,
+                    apiKeyPresent: !!geminiApiKey,
+                    apiKeyLength: geminiApiKey?.length || 0,
+                    apiKeyPrefix: geminiApiKey ? geminiApiKey.substring(0, 15) + '...' : 'none'
+                });
+                
+                let errorMessage = error.message;
+                if (error.message.includes('401') || error.message.includes('authentication')) {
+                    errorMessage = 'Invalid API key. Please check your API key in settings (🔑 button).';
+                } else if (error.message.includes('429') || error.message.includes('rate limit')) {
+                    errorMessage = 'Rate limit exceeded. Please wait a moment and try again.';
+                } else if (error.message.includes('400')) {
+                    errorMessage = 'Invalid request. The image might be too large or in an unsupported format.';
+                } else if (error.message.includes('CORS') || error.message.includes('Failed to fetch')) {
+                    errorMessage = 'CORS error: Browser blocked the request. You may need a browser extension to allow CORS.';
+                } else if (error.message.includes('network') || error.message.includes('fetch')) {
+                    errorMessage = 'Network error. Please check your internet connection.';
+                }
+                
+                showStatus(`API error: ${errorMessage} Check console (F12) for details. ⚠️`);
+                document.getElementById('roomProcessingIndicator').style.display = 'none';
+                return; // Don't create default furniture
+            }
+            
+            // Create custom 3D furniture from Gemini's metadata
+            const posMap = { 'left': -2.5, 'center': 0, 'right': 2.5, 'front': -2.5, 'back': 2.5 };
+            
+            // Load furniture asynchronously
+            const loadPromises = detectedFurniture.map(async (item, i) => {
+                const x = posMap[item.position?.x] || (i * 2.5 - 2.5);
+                const z = posMap[item.position?.z] || -2.5;
+                
+                const id = Date.now() + i;
+                const mesh = await createCustomFurniture(item, x, 0, z);
+                
+                mesh.userData = {
+                    id: id,
+                    name: item.name || item.type,
+                    type: item.type,
+                    isFurniture: true
+                };
+                
+                scene.add(mesh);
+                furnitureObjects.push(mesh);
+                furnitureList.push({ id, name: mesh.userData.name, type: item.type });
+            });
+            
+            await Promise.all(loadPromises);
+            updateFurnitureList();
+            showStatus(`Created ${detectedFurniture.length} custom furniture items from Gemini analysis! 🪑✨`);
+        }
+
+        // ============================================================================
+        // UTILITY
+        // ============================================================================
+        function showStatus(message) {
+            const statusEl = document.getElementById('statusMsg');
+            statusEl.textContent = message;
+            statusEl.classList.add('show');
+
+            setTimeout(() => {
+                statusEl.classList.remove('show');
+            }, 3500);
+        }
+
+        // ============================================================================
+        // AUTO-LOAD FUNCTIONS (for integration)
+        // ============================================================================
+        async function loadFloorPlanFromURL(url) {
+            try {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                
+                img.onload = function() {
+                    // Show preview
+                    const preview = document.getElementById('floorPlanPreview');
+                    preview.src = url;
+                    document.getElementById('floorPlanPreviewContainer').style.display = 'block';
+                    
+                    // Show processing indicator
+                    document.getElementById('processingIndicator').style.display = 'block';
+                    
+                    // Analyze floor plan
+                    setTimeout(() => {
+                        floorPlanData = analyzeFloorPlan(img);
+                        create3DFromFloorPlan(floorPlanData);
+                        document.getElementById('processingIndicator').style.display = 'none';
+                        showStatus('Floor plan loaded successfully! 🏗️');
+                    }, 500);
+                };
+                
+                img.onerror = function() {
+                    showStatus('Failed to load floor plan image ⚠️');
+                    console.error('Failed to load floor plan from:', url);
+                };
+                
+                img.src = url;
+            } catch (error) {
+                console.error('Error loading floor plan:', error);
+                showStatus('Error loading floor plan ⚠️');
+            }
+        }
+
+        async function loadProductsFromData(products) {
+            if (!Array.isArray(products) || products.length === 0) {
+                console.log('No products to load or invalid format');
+                return;
+            }
+
+            if (!hasRoom) {
+                console.log('No room yet, waiting...');
+                setTimeout(() => loadProductsFromData(products), 1000);
+                return;
+            }
+
+            showStatus(`Loading ${products.length} products... 🪑`);
+            
+            // Convert products to furniture metadata format
+            const loadPromises = products.map(async (product, i) => {
+                try {
+                    // Parse dimensions if provided as string (e.g., "48\" x 24\" x 18\"")
+                    let dimensions = { width: 1.0, height: 0.5, depth: 1.0 };
+                    if (product.dimensions) {
+                        const dims = parseDimensions(product.dimensions);
+                        dimensions = {
+                            width: dims.width || 1.0,
+                            height: dims.height || 0.5,
+                            depth: dims.depth || 1.0
+                        };
+                    }
+
+                    // Parse placement to get x, z coordinates
+                    let x = 0, z = -2.5;
+                    if (product.placement) {
+                        const pos = parsePlacement(product.placement);
+                        x = pos.x;
+                        z = pos.z;
+                    } else {
+                        // Distribute products in a grid if no placement
+                        const gridSize = Math.ceil(Math.sqrt(products.length));
+                        const spacing = 3;
+                        x = ((i % gridSize) - (gridSize - 1) / 2) * spacing;
+                        z = (Math.floor(i / gridSize) - (gridSize - 1) / 2) * spacing;
+                    }
+
+                    // Determine furniture type from category/name
+                    let furnitureType = 'furniture';
+                    const categoryLower = (product.category || '').toLowerCase();
+                    const nameLower = (product.name || '').toLowerCase();
+                    
+                    if (categoryLower.includes('light') || nameLower.includes('lamp') || nameLower.includes('light')) {
+                        furnitureType = 'lamp';
+                    } else if (categoryLower.includes('plant') || nameLower.includes('plant')) {
+                        furnitureType = 'plant';
+                    } else if (nameLower.includes('sofa') || nameLower.includes('couch')) {
+                        furnitureType = 'sofa';
+                    } else if (nameLower.includes('chair')) {
+                        furnitureType = 'chair';
+                    } else if (nameLower.includes('table')) {
+                        furnitureType = 'table';
+                    } else if (categoryLower.includes('furniture')) {
+                        furnitureType = 'furniture';
+                    }
+                    
+                    // Create metadata object with proper type mapping
+                    const metadata = {
+                        type: furnitureType,
+                        name: product.name || `${product.category || 'Item'} ${i + 1}`,
+                        dimensions: dimensions,
+                        colors: parseColors(product.color_style),
+                        materials: {},
+                        components: {}
+                    };
+
+                    const id = Date.now() + i;
+                    const mesh = await createCustomFurniture(metadata, x, 0, z);
+                    
+                    mesh.userData = {
+                        id: id,
+                        name: metadata.name,
+                        type: metadata.type,
+                        isFurniture: true
+                    };
+                    
+                    scene.add(mesh);
+                    furnitureObjects.push(mesh);
+                    furnitureList.push({ id, name: metadata.name, type: metadata.type });
+                    
+                    return mesh;
+                } catch (error) {
+                    console.error(`Error loading product ${i}:`, error);
+                    return null;
+                }
+            });
+
+            await Promise.all(loadPromises);
+            updateFurnitureList();
+            showStatus(`Loaded ${products.length} products! ✨`);
+        }
+
+        function parseDimensions(dimStr) {
+            // Parse dimensions like "48\" x 24\" x 18\"" or "48x24x18"
+            const match = dimStr.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/i);
+            if (match) {
+                // Convert inches to meters (divide by 39.37)
+                return {
+                    width: parseFloat(match[1]) / 39.37,
+                    depth: parseFloat(match[2]) / 39.37,
+                    height: parseFloat(match[3]) / 39.37
+                };
+            }
+            return { width: 1.0, height: 0.5, depth: 1.0 };
+        }
+
+        function parsePlacement(placementStr) {
+            // Simple placement parsing - look for keywords like "center", "corner", "left", "right"
+            const str = placementStr.toLowerCase();
+            let x = 0, z = -2.5;
+            
+            if (str.includes('center')) x = 0;
+            else if (str.includes('left')) x = -3;
+            else if (str.includes('right')) x = 3;
+            
+            if (str.includes('front')) z = -4;
+            else if (str.includes('back')) z = 2;
+            else if (str.includes('corner')) {
+                x = str.includes('left') ? -4 : 4;
+                z = str.includes('front') ? -4 : 2;
+            }
+            
+            return { x, z };
+        }
+
+        function parseColors(colorStyleStr) {
+            if (!colorStyleStr) return {};
+            
+            const str = colorStyleStr.toLowerCase();
+            const colors = {};
+            
+            // Parse frame/base color
+            if (str.includes('brown') || str.includes('wood') || str.includes('bamboo')) {
+                colors.frame = '#8B4513';
+                colors.base = '#8B4513';
+            } else if (str.includes('white') || str.includes('cream')) {
+                colors.frame = '#FFFFFF';
+                colors.base = '#FFFFFF';
+            } else if (str.includes('black') || str.includes('dark')) {
+                colors.frame = '#2a2a2a';
+                colors.base = '#2a2a2a';
+            } else if (str.includes('gray') || str.includes('grey')) {
+                colors.frame = '#808080';
+                colors.base = '#808080';
+            } else if (str.includes('green')) {
+                colors.frame = '#4CAF50';
+                colors.base = '#66BB6A';
+            } else if (str.includes('natural') || str.includes('tan')) {
+                colors.frame = '#D2B48C';
+                colors.base = '#D2B48C';
+            } else {
+                colors.frame = '#8B4513'; // Default brown
+                colors.base = '#8B4513';
+            }
+            
+            // Parse fabric/upholstery color for furniture
+            if (str.includes('gray') || str.includes('grey')) {
+                colors.upholstery = { main: '#9E9E9E', cushions: '#BDBDBD' };
+                colors.fabric = '#9E9E9E';
+            } else if (str.includes('beige') || str.includes('cream')) {
+                colors.upholstery = { main: '#F5F5DC', cushions: '#FFF8DC' };
+                colors.fabric = '#F5F5DC';
+            } else if (str.includes('blue')) {
+                colors.upholstery = { main: '#64B5F6', cushions: '#90CAF9' };
+                colors.fabric = '#64B5F6';
+            }
+            
+            return colors;
+        }
+
+        // ============================================================================
+        // START
+        // ============================================================================
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
